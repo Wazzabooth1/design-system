@@ -140,13 +140,6 @@
       "url": "http://192.168.1.126:8090"
     },
     {
-      "id": "dispatcharr",
-      "name": "Dispatcharr",
-      "category": "media",
-      "icon": "tv",
-      "url": "http://192.168.1.137:9191"
-    },
-    {
       "id": "switchboard",
       "name": "Switchboard",
       "category": "network",
