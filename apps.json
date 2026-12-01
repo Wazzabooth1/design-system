@@ -266,6 +266,13 @@
       "url": "http://192.168.1.100:3000"
     },
     {
+      "id": "homelabvoice",
+      "name": "Home lab voice",
+      "category": "network",
+      "icon": "mic",
+      "url": "http://192.168.1.106"
+    },
+    {
       "id": "speedcheck",
       "name": "Speedcheck",
       "category": "network",
