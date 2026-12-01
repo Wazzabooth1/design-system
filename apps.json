@@ -327,6 +327,13 @@
       "category": "tools",
       "icon": "dumbbell",
       "url": "https://gym.wbooth.co.uk"
+    },
+    {
+      "id": "partfinder",
+      "name": "Part finder",
+      "category": "tools",
+      "icon": "truck",
+      "url": "https://parts.wbooth.co.uk"
     }
   ]
 }
