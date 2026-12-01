@@ -224,6 +224,13 @@
       "url": "http://192.168.1.123:8123"
     },
     {
+      "id": "displaystudio",
+      "name": "Display Studio",
+      "category": "home",
+      "icon": "grid",
+      "url": "http://192.168.1.144"
+    },
+    {
       "id": "grafana",
       "name": "Grafana",
       "category": "monitoring",
