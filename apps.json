@@ -147,6 +147,13 @@
       "url": "http://192.168.1.125:8787"
     },
     {
+      "id": "offsite",
+      "name": "Offsite",
+      "category": "network",
+      "icon": "cloud-upload",
+      "url": "http://192.168.1.119:8080"
+    },
+    {
       "id": "proxmox",
       "name": "Proxmox",
       "category": "network",
