@@ -33,16 +33,30 @@ def hit(path, token=None, method="GET"):
         return e.code
 
 
+for _ in range(60):  # give a freshly restarted app time to come up
+    try:
+        urllib.request.urlopen(base + "/api/ds/info", timeout=3)
+        break
+    except urllib.error.HTTPError:
+        break
+    except Exception:  # noqa: BLE001
+        import time
+        time.sleep(1)
+for k in api.list_keys():  # leftovers from an interrupted run
+    if k["name"] == "ds-api selftest (temporary)":
+        api.revoke_key(k["id"], purge=True)
 rec, tok = api.create_key("ds-api selftest (temporary)", "read")
-checks = [("info without a key is refused", hit("/api/ds/info"), 401),
-          ("info with the key works", hit("/api/ds/info", tok), 200),
-          ("the key can't list keys", hit("/api/ds/keys", tok), 401),
-          ("read-only key can't POST", hit("/api/ds/keys", tok, "POST"), 403)]
-if probe:
-    checks.append((f"GET {probe} with the key", hit(probe, tok), 200))
-api.revoke_key(rec["id"])
-checks.append(("revoked key is refused", hit("/api/ds/info", tok), 401))
-api.revoke_key(rec["id"], purge=True)
+try:
+    checks = [("info without a key is refused", hit("/api/ds/info"), 401),
+              ("info with the key works", hit("/api/ds/info", tok), 200),
+              ("the key can't list keys", hit("/api/ds/keys", tok), 401),
+              ("read-only key can't POST", hit("/api/ds/keys", tok, "POST"), 403)]
+    if probe:
+        checks.append((f"GET {probe} with the key", hit(probe, tok), 200))
+    api.revoke_key(rec["id"])
+    checks.append(("revoked key is refused", hit("/api/ds/info", tok), 401))
+finally:
+    api.revoke_key(rec["id"], purge=True)
 os.chown(store, owner.st_uid, owner.st_gid)  # writes replace the file as root; give it back to the app
 bad = 0
 for name, got, want in checks:
