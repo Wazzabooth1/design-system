@@ -18,7 +18,8 @@ FastAPI / Starlette:
 
 Plain http.server:
     r = dsapi.handle_raw(self.command, self.path, headers=self.headers, body=..., logged_in=..., ip=...)
-    if r: status, payload = r -> send JSON and stop.   dsapi.keyed_raw(r) / see API.md
+    if r: status, payload = r -> send JSON and stop. Otherwise dsapi.keyed_raw() is the caller's key (or None):
+    let it past the app's own login check.
 """
 from __future__ import annotations
 
@@ -53,6 +54,7 @@ class DsApi:
         self.path = store or os.path.join(data_dir, "ds-api.json")
         self._lock = threading.Lock()
         self._touched: dict[str, int] = {}
+        self._local = threading.local()  # per-request key for http.server apps (see handle_raw)
         self._routes = lambda: list(endpoints or [])  # FastAPI fills this in itself; others can pass a list
         os.makedirs(os.path.dirname(self.path) or ".", exist_ok=True)
         self._mtime = None
@@ -319,15 +321,16 @@ class DsApi:
     # ------------------------------------------------------------------ plain http.server helper
     def handle_raw(self, method: str, path: str, headers, body: bytes | None, logged_in: bool, ip: str | None):
         """For http.server apps. Call first thing in do_GET/do_POST/do_DELETE.
-        Returns None to carry on (with self.last_key set for a keyed call), or (status, payload) to send."""
-        self.last_key = None
+        Returns None to carry on (dsapi.keyed_raw() then gives the verified key, if any), or (status, payload)
+        to send as JSON. Safe with ThreadingHTTPServer."""
+        self._local.key = None
         token = self.token_from(headers)
         key = None
         if token:
             key, err = self.verify(token, method, ip)
             if err:
                 return err[0], {"error": err[1]}
-            self.last_key = key
+            self._local.key = key
         if path.split("?")[0].startswith("/api/ds/"):
             parsed = None
             if body and "json" in (headers.get("Content-Type") or headers.get("content-type") or ""):  # CSRF: needs a JSON body
@@ -337,6 +340,10 @@ class DsApi:
                     parsed = None
             return self.route(method, path, parsed, logged_in and not key, key)
         return None
+
+    def keyed_raw(self) -> dict | None:
+        """The verified API key of the request this thread is handling (after handle_raw), or None."""
+        return getattr(self._local, "key", None)
 
     # ------------------------------------------------------------------ FastAPI / Starlette
     def install_fastapi(self, app, is_logged_in=lambda req: True) -> None:
