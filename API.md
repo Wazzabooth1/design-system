@@ -53,4 +53,4 @@ await dsApi.call('offsite', 'GET', '/api/status');          // Node
    - **http.server**: call `dsapi.handle_raw(...)` first thing in each handler; see the docstring.
 3. Settings page: `<section data-ds-api></section>` and `<script src="…/ds/js/ds-api.js" defer></script>` after `ds.js`. SPAs call `dsApiSettings(el)` after drawing Settings.
 4. Give the app an `api` address (LAN, `http://192.168.1.<vmid>:<port>`) in `apps.json`. That's what *Connect an app* fills in.
-5. Test: make a key, `curl …/api/ds/info` with it, revoke it, check you get 401.
+5. Test on the app's host: `python3 /opt/.design-system/tools/ds-api-selftest.py http://localhost:<port> <data dir>/ds-api.json /api/<some GET>` (all PASS), and open Settings → API.
