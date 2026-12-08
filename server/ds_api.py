@@ -64,20 +64,29 @@ class DsApi:
             self._mtime = os.stat(self.path).st_mtime_ns
         except FileNotFoundError:
             self._mtime = None
-        try:
-            with open(self.path) as f:
-                db = json.load(f)
-        except FileNotFoundError:
-            db = {}
-        except Exception:
-            os.replace(self.path, self.path + ".broken-%d" % _now())
-            db = {}
+        db = None
+        for attempt in range(3):
+            try:
+                with open(self.path) as f:
+                    db = json.load(f)
+                break
+            except FileNotFoundError:
+                db = {}
+                break
+            except Exception:  # noqa: BLE001
+                if attempt < 2:
+                    time.sleep(0.2)  # mid-write by another process: try again
+                elif getattr(self, "_db", None) is not None:
+                    return self._db  # keep what we had rather than lose every key
+                else:
+                    os.replace(self.path, self.path + ".broken-%d" % _now())
+                    db = {}
         db.setdefault("keys", [])
         db.setdefault("connections", [])
         return db
 
     def _save(self) -> None:
-        tmp = self.path + ".tmp"
+        tmp = "%s.%d.%s.tmp" % (self.path, os.getpid(), secrets.token_hex(3))  # unique: several processes may save
         fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         with os.fdopen(fd, "w") as f:
             json.dump(self._db, f, indent=1)

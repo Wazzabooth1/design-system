@@ -33,13 +33,17 @@ module.exports = function dsApi({ app, appId, name, version, dataDir, store, isL
   function load() {
     mtime = stamp();
     try { db = JSON.parse(fs.readFileSync(file, 'utf8')); }
-    catch (e) { if (e.code !== 'ENOENT') try { fs.renameSync(file, `${file}.broken-${now()}`); } catch (_) {} db = {}; }
+    catch (e) {
+      if (e.code === 'ENOENT') db = {};
+      else if (db) return;            // couldn't read it this time: keep what we had rather than lose every key
+      else { try { fs.renameSync(file, `${file}.broken-${now()}`); } catch (_) {} db = {}; }
+    }
     db.keys = db.keys || []; db.connections = db.connections || [];
   }
   load();
   const fresh = () => { if (stamp() !== mtime) load(); };  // picks up changes from another process or a script
   const touched = {};
-  const save = () => { const t = file + '.tmp'; fs.writeFileSync(t, JSON.stringify(db, null, 1), { mode: 0o600 }); fs.renameSync(t, file); mtime = stamp(); };
+  const save = () => { const t = `${file}.${process.pid}.${crypto.randomBytes(3).toString('hex')}.tmp`; fs.writeFileSync(t, JSON.stringify(db, null, 1), { mode: 0o600 }); fs.renameSync(t, file); mtime = stamp(); };
 
   // ---------------------------------------------------------------- keys (inbound)
   const listKeys = () => { fresh(); return db.keys.map(strip); };
