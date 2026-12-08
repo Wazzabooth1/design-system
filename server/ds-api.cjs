@@ -174,7 +174,8 @@ module.exports = function dsApi({ app, appId, name, version, dataDir, store, isL
     return [404, { error: 'Unknown /api/ds route' }];
   }
 
-  const readBody = req => new Promise(res => {
+  // Only JSON bodies count, so a cross-site form post can't make keys (it can't send application/json).
+  const readBody = req => !/json/.test(req.headers['content-type'] || '') ? Promise.resolve(null) : new Promise(res => {
     if (req._body || req.readableEnded) return res(req.body && typeof req.body === 'object' ? req.body : null);
     if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) return res(null);
     let s = ''; req.on('data', c => { s += c; if (s.length > 1e5) req.destroy(); });
@@ -198,6 +199,7 @@ module.exports = function dsApi({ app, appId, name, version, dataDir, store, isL
       const finish = async () => {
         const logged = key ? false : !!(await isLoggedIn(req));
         const [status, payload] = await route(req.method, req.originalUrl || req.url, await readBody(req), logged, key);
+        res.removeHeader('Access-Control-Allow-Origin');
         res.status(status).json(payload);
       };
       req.dsFinish = finish; return next();  // answered by api.late, mounted after the app's session middleware

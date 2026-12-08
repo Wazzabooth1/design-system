@@ -46,14 +46,14 @@ def _now() -> int:
 
 class DsApi:
     def __init__(self, app_id: str, data_dir: str, name: str | None = None, version: str | None = None,
-                 store: str | None = None):
+                 store: str | None = None, endpoints: list | None = None):
         self.app_id = app_id
         self.name = name or app_id
         self.version = version
         self.path = store or os.path.join(data_dir, "ds-api.json")
         self._lock = threading.Lock()
         self._touched: dict[str, int] = {}
-        self._routes = lambda: []
+        self._routes = lambda: list(endpoints or [])  # FastAPI fills this in itself; others can pass a list
         os.makedirs(os.path.dirname(self.path) or ".", exist_ok=True)
         self._mtime = None
         self._db = self._load()
@@ -329,16 +329,19 @@ class DsApi:
                 return err[0], {"error": err[1]}
             self.last_key = key
         if path.split("?")[0].startswith("/api/ds/"):
-            try:
-                parsed = json.loads(body) if body else None
-            except ValueError:
-                parsed = None
+            parsed = None
+            if body and "json" in (headers.get("Content-Type") or headers.get("content-type") or ""):  # CSRF: needs a JSON body
+                try:
+                    parsed = json.loads(body)
+                except ValueError:
+                    parsed = None
             return self.route(method, path, parsed, logged_in and not key, key)
         return None
 
     # ------------------------------------------------------------------ FastAPI / Starlette
     def install_fastapi(self, app, is_logged_in=lambda req: True) -> None:
-        """Call at the end of the app module (after its own middleware) so this runs first."""
+        """Call at the end of the app module (after its own middleware) so this runs first.
+        /api/ds/* answers never carry CORS headers, so other web pages can't read keys from them."""
         from starlette.concurrency import run_in_threadpool
         from starlette.responses import JSONResponse
 
@@ -366,8 +369,8 @@ class DsApi:
                 request.scope["ds_api_key"] = key
             if path.startswith("/api/ds/"):
                 body = None
-                if request.method in ("POST", "PUT", "DELETE", "PATCH"):
-                    raw = await request.body()
+                if request.method in ("POST", "PUT", "DELETE", "PATCH") and "json" in request.headers.get("content-type", ""):
+                    raw = await request.body()  # only JSON bodies count: a cross-site form can't send one
                     try:
                         body = json.loads(raw) if raw else None
                     except ValueError:

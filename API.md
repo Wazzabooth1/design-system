@@ -54,3 +54,9 @@ await dsApi.call('offsite', 'GET', '/api/status');          // Node
 3. Settings page: `<section data-ds-api></section>` and `<script src="…/ds/js/ds-api.js" defer></script>` after `ds.js`. Single-page apps just include the section in the Settings markup; it mounts itself when it appears.
 4. Give the app an `api` address (LAN, `http://192.168.1.<vmid>:<port>`) in `apps.json`. That's what *Connect an app* fills in.
 5. Test on the app's host: `python3 /opt/.design-system/tools/ds-api-selftest.py http://localhost:<port> <data dir>/ds-api.json /api/<some GET>` (all PASS), and open Settings → API.
+
+## Security notes
+
+- Only a SHA-256 of each key is stored; the key itself is shown once.
+- `/api/ds/*` answers never carry CORS headers and only read JSON bodies, so another web page can't make or read keys through your browser.
+- Apps with no login of their own (TubeYard, Wall Player, Display Studio, Wine Tracker, Speedcheck) let anyone on the LAN manage their keys, same as the rest of those apps. Giving them a login fixes both.
