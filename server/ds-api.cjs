@@ -147,7 +147,7 @@ module.exports = function dsApi({ app, appId, name, version, dataDir, store, isL
     method = method.toUpperCase();
     const [p, q = ''] = url.split('?');
     const parts = p.split('/').filter(Boolean).slice(2);
-    if (parts.join('/') === 'info' && method === 'GET') return [200, info(key)];
+    if (parts.join('/') === 'info' && method === 'GET') return (key || loggedIn) ? [200, info(key)] : [401, { error: 'Send an API key or log in' }];
     if (!loggedIn) return [401, { error: key ? "API keys can't manage API keys" : 'Log in to manage API keys' }];
     body = body || {};
     try {

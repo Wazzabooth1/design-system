@@ -254,7 +254,7 @@ class DsApi:
         method = method.upper()
         parts = [p for p in path.split("?")[0].split("/") if p][2:]  # after api/ds
         if parts == ["info"] and method == "GET":
-            return 200, self.info(key)
+            return (200, self.info(key)) if (key or logged_in) else (401, {"error": "Send an API key or log in"})
         if not logged_in:
             return 401, {"error": "Log in to manage API keys" if not key else "API keys can't manage API keys"}
         body = body or {}
