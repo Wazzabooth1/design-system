@@ -1,5 +1,5 @@
 {
-  "_note": "The homelab app list. Feeds the app switcher in every app and the links page (http://192.168.1.138), which syncs it nightly. Add an app here when it's built and it appears on both.",
+  "_note": "The homelab app list. Feeds the app switcher in every app and the links page (http://192.168.1.138), which syncs it nightly. Add an app here when it's built and it appears on both. \"api\" = the app's app-to-app API address on the LAN (see API.md); only apps built on the design system have one.",
   "categories": [
     {
       "id": "media",
@@ -32,7 +32,8 @@
       "name": "Media finder",
       "category": "media",
       "icon": "search",
-      "url": "https://find.wbooth.co.uk"
+      "url": "https://find.wbooth.co.uk",
+      "api": "http://192.168.1.140:3600"
     },
     {
       "id": "plex",
@@ -88,7 +89,8 @@
       "name": "BookHound",
       "category": "media",
       "icon": "headphones",
-      "url": "http://192.168.1.117:3500"
+      "url": "http://192.168.1.117:3500",
+      "api": "http://192.168.1.117:3500"
     },
     {
       "id": "audiobookshelf",
@@ -109,14 +111,16 @@
       "name": "TubeYard",
       "category": "media",
       "icon": "download",
-      "url": "http://192.168.1.131:8945"
+      "url": "http://192.168.1.131:8945",
+      "api": "http://192.168.1.131:8945"
     },
     {
       "id": "wallplayer",
       "name": "Wall Player",
       "category": "media",
       "icon": "tv",
-      "url": "http://192.168.1.141:8945"
+      "url": "http://192.168.1.141:8945",
+      "api": "http://192.168.1.141:8945"
     },
     {
       "id": "immich",
@@ -144,14 +148,16 @@
       "name": "Switchboard",
       "category": "network",
       "icon": "network",
-      "url": "http://192.168.1.125:8787"
+      "url": "http://192.168.1.125:8787",
+      "api": "http://192.168.1.125:8787"
     },
     {
       "id": "offsite",
       "name": "Offsite",
       "category": "network",
       "icon": "cloud-upload",
-      "url": "http://192.168.1.119:8080"
+      "url": "http://192.168.1.119:8080",
+      "api": "http://192.168.1.119:8080"
     },
     {
       "id": "proxmox",
@@ -235,7 +241,8 @@
       "name": "Display Studio",
       "category": "home",
       "icon": "grid",
-      "url": "http://192.168.1.144"
+      "url": "http://192.168.1.144",
+      "api": "http://192.168.1.144"
     },
     {
       "id": "grafana",
@@ -270,28 +277,32 @@
       "name": "WarrDash",
       "category": "network",
       "icon": "home",
-      "url": "http://192.168.1.100:3000"
+      "url": "http://192.168.1.100:3000",
+      "api": "http://192.168.1.100:3000"
     },
     {
       "id": "homelabvoice",
       "name": "Home lab voice",
       "category": "network",
       "icon": "mic",
-      "url": "http://192.168.1.106"
+      "url": "http://192.168.1.106",
+      "api": "http://192.168.1.106"
     },
     {
       "id": "speedcheck",
       "name": "Speedcheck",
       "category": "network",
       "icon": "activity",
-      "url": "http://192.168.1.115/"
+      "url": "http://192.168.1.115/",
+      "api": "http://192.168.1.115"
     },
     {
       "id": "winelist",
       "name": "Wine Tracker",
       "category": "tools",
       "icon": "wine",
-      "url": "http://192.168.1.124:8420"
+      "url": "http://192.168.1.124:8420",
+      "api": "http://192.168.1.124:8420"
     },
     {
       "id": "shoppinglist",
@@ -326,21 +337,24 @@
       "name": "Roadbook",
       "category": "tools",
       "icon": "route",
-      "url": "http://192.168.1.102:8460"
+      "url": "http://192.168.1.102:8460",
+      "api": "http://192.168.1.102:8460"
     },
     {
       "id": "gymlog",
       "name": "Gym log",
       "category": "tools",
       "icon": "dumbbell",
-      "url": "https://gym.wbooth.co.uk"
+      "url": "https://gym.wbooth.co.uk",
+      "api": "http://192.168.1.103:8470"
     },
     {
       "id": "partfinder",
       "name": "Part finder",
       "category": "tools",
       "icon": "truck",
-      "url": "https://parts.wbooth.co.uk"
+      "url": "https://parts.wbooth.co.uk",
+      "api": "http://192.168.1.110:8080"
     },
     {
       "id": "dispatcharr",
