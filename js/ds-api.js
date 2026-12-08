@@ -1,0 +1,203 @@
+/* Booth Homelab Design System: the shared "API" settings section (app-to-app keys and connections).
+   Every app's Settings page has one:
+
+     <section data-ds-api></section>
+     <script src="/static/ds/js/ds-api.js" defer></script>      (after ds.js)
+
+   It talks to the app's /api/ds/* endpoints (server/ds_api.py or server/ds-api.cjs in the design-system repo).
+   If the app's API lives under a prefix, give it: <section data-ds-api="/myapp"></section>.
+   Single-page apps that draw Settings after load call dsApiSettings(element) once it's in the DOM. */
+(function () {
+  var BASE = (window.DS_BASE || '/static/ds').replace(/\/$/, '');
+  var appsCache = null;
+  function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; }
+  function icon(n, c) { return window.dsIcon ? dsIcon(n, c) : ''; }
+  function toast(m, k) { if (window.dsToast) dsToast(m, k); }
+  function ago(t) {
+    if (!t) return 'never';
+    var s = Math.max(0, Date.now() / 1000 - t);
+    if (s < 60) return 'just now';
+    if (s < 3600) return Math.floor(s / 60) + ' min ago';
+    if (s < 86400) return Math.floor(s / 3600) + ' h ago';
+    if (s < 86400 * 30) return Math.floor(s / 86400) + ' days ago';
+    return new Date(t * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+  function apps() {
+    if (appsCache) return Promise.resolve(appsCache);
+    return fetch(BASE + '/apps.json', { cache: 'no-cache' }).then(function (r) { return r.json(); })
+      .then(function (d) { appsCache = d.apps || []; return appsCache; }).catch(function () { return []; });
+  }
+
+  function mount(host) {
+    if (host.__dsApi) return host.__dsApi.load();
+    var prefix = (host.getAttribute('data-ds-api') || '').replace(/\/$/, '');
+    var here = document.documentElement.getAttribute('data-app') || '';
+    var st = { keys: [], conns: [], info: null, apps: [], showRevoked: false };
+
+    function api(method, path, body) {
+      return fetch(prefix + '/api/ds' + path, {
+        method: method, credentials: 'same-origin',
+        headers: body ? { 'Content-Type': 'application/json' } : {},
+        body: body ? JSON.stringify(body) : undefined
+      }).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          if (!r.ok) throw new Error(j.error || ('Failed (' + r.status + ')'));
+          return j;
+        });
+      });
+    }
+    function appName(id) { var a = st.apps.filter(function (x) { return x.id === id; })[0]; return a ? a.name : id; }
+    function appUrl(id) { var a = st.apps.filter(function (x) { return x.id === id; })[0]; return a ? (a.api || a.url || '') : ''; }
+    function appOptions(sel) {
+      return '<option value="">Choose an app…</option>' + st.apps.filter(function (a) { return a.id !== here; })
+        .map(function (a) { return '<option value="' + esc(a.id) + '"' + (a.id === sel ? ' selected' : '') + '>' + esc(a.name) + (a.api ? '' : ' (no API)') + '</option>'; }).join('') +
+        '<option value="other">Something else…</option>';
+    }
+
+    function keyRow(k) {
+      var badge = k.revoked ? '<span class="badge bad">Revoked</span>' :
+        (k.scope === 'read' ? '<span class="badge info">Read only</span>' : '<span class="badge accent">Full access</span>');
+      var sub = k.revoked ? 'Revoked ' + ago(k.revoked) + ' · ends …' + esc(k.hint) :
+        'Last used ' + ago(k.last_used) + (k.last_ip ? ' from ' + esc(k.last_ip) : '') + ' · ' + (k.uses || 0) + ' calls · made ' + ago(k.created) + ' · ends …' + esc(k.hint);
+      var btn = k.revoked
+        ? '<button class="btn btn-ghost btn-sm" data-act="purge" data-id="' + esc(k.id) + '">' + icon('trash', 'sm') + 'Delete</button>'
+        : '<button class="btn btn-danger btn-sm" data-act="revoke" data-id="' + esc(k.id) + '">Revoke</button>';
+      return '<div class="list-item' + (k.revoked ? ' ds-api-dim' : '') + '">' + icon('key') +
+        '<div class="grow"><div class="title">' + esc(k.name) + '</div><div class="sub">' + sub + '</div></div>' + badge + btn + '</div>';
+    }
+    function connRow(c) {
+      var badge = c.last_error ? '<span class="badge bad">Failing</span>' : (c.last_ok ? '<span class="badge ok">Connected</span>' : '<span class="badge info">Not checked</span>');
+      var sub = esc(c.url) + ' · ' + (c.last_error ? esc(c.last_error) : 'checked ' + ago(c.last_check)) +
+        (c.remote && c.remote.scope === 'read' ? ' · read only' : '');
+      return '<div class="list-item">' + icon('network') +
+        '<div class="grow"><div class="title">' + esc(c.name || appName(c.app_id)) + '</div><div class="sub">' + sub + '</div></div>' + badge +
+        '<button class="btn btn-ghost btn-sm" data-act="test" data-id="' + esc(c.id) + '">' + icon('refresh', 'sm') + 'Test</button>' +
+        '<button class="btn btn-ghost btn-sm" data-act="remove" data-id="' + esc(c.id) + '">Remove</button></div>';
+    }
+
+    function render() {
+      var name = (st.info && st.info.name) || 'this app';
+      var live = st.keys.filter(function (k) { return !k.revoked; });
+      var revoked = st.keys.filter(function (k) { return k.revoked; });
+      var eps = (st.info && st.info.endpoints) || [];
+      host.className = (host.className.replace(/\bds-api\b/, '') + ' ds-api stack').trim();
+      host.innerHTML =
+        '<div class="card">' +
+          '<div class="card-header"><div><div class="card-title">' + icon('key') + ' API keys</div>' +
+          '<div class="muted ds-api-lede">Other apps use these to talk to ' + esc(name) + '. Revoke one and that app is cut off straight away.</div></div>' +
+          '<button class="btn btn-sm" data-act="newkey">' + icon('plus', 'sm') + 'New key</button></div>' +
+          '<div data-slot="newkey"></div>' +
+          (live.length ? '<div class="list">' + live.map(keyRow).join('') + '</div>' :
+            '<div class="empty ds-api-empty">' + icon('key') + '<h3>No keys yet</h3><p>Make one for each app that should be able to call ' + esc(name) + '.</p></div>') +
+          (revoked.length ? '<button class="btn btn-ghost btn-sm ds-api-more" data-act="togglerevoked">' + icon(st.showRevoked ? 'chevron-down' : 'chevron-right', 'sm') +
+            revoked.length + ' revoked</button>' + (st.showRevoked ? '<div class="list">' + revoked.map(keyRow).join('') + '</div>' : '') : '') +
+        '</div>' +
+        '<div class="card">' +
+          '<div class="card-header"><div><div class="card-title">' + icon('network') + ' Connected apps</div>' +
+          '<div class="muted ds-api-lede">Apps ' + esc(name) + ' talks to, using a key made in that app.</div></div>' +
+          '<button class="btn btn-sm" data-act="newconn">' + icon('plus', 'sm') + 'Connect an app</button></div>' +
+          '<div data-slot="newconn"></div>' +
+          (st.conns.length ? '<div class="list">' + st.conns.map(connRow).join('') + '</div>' :
+            '<div class="empty ds-api-empty">' + icon('network') + '<h3>Not connected to anything</h3><p>Make a key in the other app (Settings, API), then connect it here.</p></div>') +
+        '</div>' +
+        '<details class="card ds-api-ref"><summary class="card-title">How to call ' + esc(name) + '</summary>' +
+          '<p class="muted">Send the key with every request. Read-only keys can only GET.</p>' +
+          '<pre class="ds-api-code">curl -H "Authorization: Bearer bk_…" ' + esc(location.origin + prefix) + '/api/ds/info</pre>' +
+          (eps.length ? '<div class="field"><label>' + eps.length + ' endpoints</label><div class="ds-api-eps">' + eps.map(function (e) {
+            return '<div><span class="badge plain">' + esc(e.method) + '</span> <code>' + esc(e.path) + '</code></div>'; }).join('') + '</div></div>' : '') +
+        '</details>';
+    }
+
+    function newKeyForm(slot) {
+      slot.innerHTML = '<div class="ds-api-form">' +
+        '<div class="field"><label>Which app will use it?</label><select class="select input" name="app">' + appOptions('') + '</select></div>' +
+        '<div class="field"><label>Name</label><input class="input" name="name" placeholder="e.g. Media finder"></div>' +
+        '<div class="field"><label>Access</label><select class="select input" name="scope"><option value="full">Full access</option><option value="read">Read only (GET)</option></select>' +
+        '<span class="hint">Read only is enough if it just needs to look things up.</span></div>' +
+        '<div class="row"><button class="btn btn-sm btn-primary" data-act="createkey">Make key</button><button class="btn btn-ghost btn-sm" data-act="cancel">Cancel</button></div></div>';
+      var sel = slot.querySelector('[name=app]'), nm = slot.querySelector('[name=name]');
+      sel.onchange = function () { if (sel.value && sel.value !== 'other') nm.value = appName(sel.value); else if (sel.value === 'other') { nm.value = ''; nm.focus(); } };
+    }
+    function showToken(slot, tok, kname) {
+      slot.innerHTML = '<div class="banner ok">' + icon('check-circle') + '<div class="grow stack ds-api-tight">' +
+        '<div><strong>Key made for ' + esc(kname) + '.</strong> Copy it now. It won\'t be shown again.</div>' +
+        '<div class="row"><code class="ds-api-token">' + esc(tok) + '</code>' +
+        '<button class="btn btn-sm" data-act="copy">Copy</button><button class="btn btn-ghost btn-sm" data-act="cancel">Done</button></div>' +
+        '<div class="muted">Paste it into ' + esc(kname) + ': Settings, API, Connect an app.</div></div></div>';
+      slot.querySelector('[data-act=copy]').onclick = function () {
+        (navigator.clipboard ? navigator.clipboard.writeText(tok) : Promise.reject()).then(function () { toast('Key copied', 'ok'); },
+          function () { var r = document.createRange(); r.selectNode(slot.querySelector('code')); getSelection().removeAllRanges(); getSelection().addRange(r); toast('Press Ctrl+C to copy', 'info'); });
+      };
+    }
+    function newConnForm(slot) {
+      slot.innerHTML = '<div class="ds-api-form">' +
+        '<div class="field"><label>App</label><select class="select input" name="app">' + appOptions('') + '</select></div>' +
+        '<div class="field ds-api-hide" data-f="other"><label>App id</label><input class="input" name="appid" placeholder="e.g. homeassistant"></div>' +
+        '<div class="field"><label>Address</label><input class="input" name="url" placeholder="http://192.168.1.140:3000"><span class="hint">Its address on the home network.</span></div>' +
+        '<div class="field"><label>Key</label><input class="input" name="key" placeholder="bk_…" autocomplete="off" spellcheck="false">' +
+        '<span class="hint">Make it in the other app: Settings, API, New key, for ' + esc((st.info && st.info.name) || 'this app') + '.</span></div>' +
+        '<div class="row"><button class="btn btn-sm btn-primary" data-act="connect">Connect</button><button class="btn btn-ghost btn-sm" data-act="cancel">Cancel</button></div></div>';
+      var sel = slot.querySelector('[name=app]');
+      sel.onchange = function () {
+        slot.querySelector('[data-f=other]').classList.toggle('ds-api-hide', sel.value !== 'other');
+        if (sel.value && sel.value !== 'other') slot.querySelector('[name=url]').value = appUrl(sel.value);
+      };
+    }
+
+    function busy(btn, on) { if (btn) { btn.disabled = on; btn.classList.toggle('ds-api-busy', on); } }
+    host.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-act]'); if (!b || !host.contains(b)) return;
+      var act = b.getAttribute('data-act'), id = b.getAttribute('data-id');
+      var slotK = host.querySelector('[data-slot=newkey]'), slotC = host.querySelector('[data-slot=newconn]');
+      if (act === 'newkey') { newKeyForm(slotK); slotC.innerHTML = ''; return; }
+      if (act === 'newconn') { newConnForm(slotC); slotK.innerHTML = ''; return; }
+      if (act === 'cancel') { b.closest('[data-slot]').innerHTML = ''; return; }
+      if (act === 'togglerevoked') { st.showRevoked = !st.showRevoked; render(); return; }
+      if (act === 'createkey') {
+        var f = b.closest('.ds-api-form'), sel = f.querySelector('[name=app]').value;
+        var body = { name: f.querySelector('[name=name]').value, scope: f.querySelector('[name=scope]').value, client_app: sel && sel !== 'other' ? sel : null };
+        busy(b, true);
+        return api('POST', '/keys', body).then(function (r) { st.keys.push(r.key); render(); showToken(host.querySelector('[data-slot=newkey]'), r.token, r.key.name); })
+          .catch(function (err) { busy(b, false); toast(err.message, 'bad'); });
+      }
+      if (act === 'connect') {
+        var g = b.closest('.ds-api-form'), a = g.querySelector('[name=app]').value;
+        var appId = a === 'other' ? g.querySelector('[name=appid]').value.trim() : a;
+        busy(b, true);
+        return api('POST', '/connections', { app_id: appId, name: a === 'other' ? appId : appName(appId), url: g.querySelector('[name=url]').value, key: g.querySelector('[name=key]').value })
+          .then(function (r) { var c = r.connection; toast(c.last_error ? 'Saved, but it isn\'t answering: ' + c.last_error : 'Connected to ' + c.name, c.last_error ? 'warn' : 'ok'); return load(); })
+          .catch(function (err) { busy(b, false); toast(err.message, 'bad'); });
+      }
+      if (act === 'revoke' || act === 'remove' || act === 'purge') {   // two taps, no browser dialog
+        if (!b.dataset.sure) {
+          b.dataset.sure = '1'; var was = b.innerHTML; b.textContent = act === 'revoke' ? 'Sure? Revoke' : 'Sure?';
+          setTimeout(function () { if (b.isConnected) { delete b.dataset.sure; b.innerHTML = was; } }, 3500); return;
+        }
+        busy(b, true);
+        var p = act === 'remove' ? api('DELETE', '/connections/' + id) : api('DELETE', '/keys/' + id + (act === 'purge' ? '?purge=1' : ''));
+        return p.then(function () { toast(act === 'revoke' ? 'Key revoked. That app can no longer get in.' : act === 'purge' ? 'Key deleted' : 'Connection removed', 'ok'); return load(); })
+          .catch(function (err) { busy(b, false); toast(err.message, 'bad'); });
+      }
+      if (act === 'test') {
+        busy(b, true);
+        return api('POST', '/connections/' + id + '/test').then(function (r) { toast(r.ok ? 'Answering fine' : r.error, r.ok ? 'ok' : 'bad'); return load(); })
+          .catch(function (err) { busy(b, false); toast(err.message, 'bad'); });
+      }
+    });
+
+    function load() {
+      return Promise.all([apps(), api('GET', '/info'), api('GET', '/keys'), api('GET', '/connections')]).then(function (r) {
+        st.apps = r[0]; st.info = r[1]; st.keys = r[2].keys; st.conns = r[3].connections; render();
+      }).catch(function (err) {
+        host.innerHTML = '<div class="banner bad">' + icon('x-circle') + '<div>Couldn\'t load the API settings: ' + esc(err.message) + '</div></div>';
+      });
+    }
+    host.innerHTML = '<div class="card"><div class="skeleton" style="height:96px"></div></div>';
+    host.__dsApi = { load: load };
+    return load();
+  }
+
+  window.dsApiSettings = mount;
+  function boot() { Array.prototype.forEach.call(document.querySelectorAll('[data-ds-api]'), mount); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();

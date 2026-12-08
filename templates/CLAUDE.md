@@ -10,6 +10,8 @@ This app uses the **Booth homelab design system** (github.com/Wazzabooth1/design
 - Charts take their colours from `dsChart()` (`ds/js/chart-palette.js`) in fixed series order.
 - Need a new component or icon? Add it to the design-system repo so every app gets it, then sync.
 
+- **Every app has an app-to-app API** (see `API.md` in the design-system repo): the `server/` library wired in, and `<section data-ds-api>` plus `ds/js/ds-api.js` on the Settings page. Never edit `ds_api.py` / `ds-api.cjs` here; ds-sync replaces them.
+
 Register the app once (sync now and nightly):
 
 ```bash

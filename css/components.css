@@ -350,3 +350,26 @@ code, .mono { font-family: var(--mono); font-size: 0.9em; }
   [data-layout-settings-mobile="top-right"] .bottom-nav .ds-settings-link { display: none; }
   [data-layout-nav-labels="hide"] .bottom-nav a { font-size: 0; gap: 0; padding: 10px 0; }
 }
+
+/* ---------- API settings section (js/ds-api.js) ---------- */
+.ds-api .card-title { display: flex; align-items: center; gap: var(--s2); }
+.ds-api-lede { font-size: var(--fs-sm); margin-top: 2px; }
+.ds-api .list-item .badge { flex: none; }
+.ds-api .list-item .sub { overflow-wrap: anywhere; }
+.ds-api-dim .title, .ds-api-dim > .icon { opacity: .6; }
+.ds-api-empty { padding: var(--s5) var(--s4); }
+.ds-api-more { margin-top: var(--s3); }
+.ds-api-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--s3); align-items: end;
+  padding: var(--s4); margin-bottom: var(--s4); border: 1px solid var(--border); border-radius: var(--r); background: var(--bg); }
+.ds-api-form > .row { grid-column: 1 / -1; }
+.ds-api-hide { display: none; }
+.ds-api-tight { gap: var(--s2); }
+.ds-api-token, .ds-api-code, .ds-api-eps code { font-family: var(--mono); font-size: var(--fs-xs); }
+.ds-api-token { padding: 6px 10px; border-radius: var(--r-sm, 6px); background: var(--bg); border: 1px solid var(--border); overflow-wrap: anywhere; user-select: all; }
+.ds-api-ref summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: var(--s2); }
+.ds-api-ref summary::-webkit-details-marker { display: none; }
+.ds-api-ref[open] summary { margin-bottom: var(--s3); }
+.ds-api-code { margin: var(--s3) 0; padding: var(--s3); border-radius: var(--r); background: var(--bg); border: 1px solid var(--border); overflow-x: auto; white-space: pre; }
+.ds-api-eps { display: flex; flex-direction: column; gap: 4px; max-height: 260px; overflow: auto; }
+.ds-api-busy { opacity: .6; pointer-events: none; }
+@media (max-width: 560px) { .ds-api .list-item { flex-wrap: wrap; } .ds-api .list-item .grow { flex-basis: calc(100% - 40px); } }

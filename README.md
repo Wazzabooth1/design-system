@@ -12,6 +12,7 @@ The shared look and feel for Warren's self-hosted apps, so they all look like on
   ```
 
   That syncs now and every evening at 19:43. Switchboard's **Design system** page shows who's behind.
+- **API:** every app has app-to-app API keys and a Settings → API section. See [API.md](API.md).
 - **Icons:** `python3 tools/make-icons.py <app-id>` after adding an app to `apps.json`
 
 ## Category accents (match the links page)

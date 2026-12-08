@@ -2,7 +2,7 @@
 
 The shared look and feel for Warren's self-hosted apps. Every new app follows this. Existing apps move to it when they're next given UI work.
 
-> **For Claude:** read this file before building or changing any UI in one of Warren's apps. Use the files in this repo rather than re-creating them, and never edit an app's copy under `ds/`. Change the repo and run `ds-sync.sh` instead. Section 13 is the checklist.
+> **For Claude:** read this file before building or changing any UI in one of Warren's apps. Use the files in this repo rather than re-creating them, and never edit an app's copy under `ds/`. Change the repo and run `ds-sync.sh` instead. Section 14 is the checklist.
 
 ## 1. Principles
 
@@ -29,6 +29,8 @@ The shared look and feel for Warren's self-hosted apps. Every new app follows th
 | `templates/` | `starter.html` (a new app's first page, everything wired up) and `CLAUDE.md` (drop into a new app's repo). |
 | `preview.html` | Every component on one page, with category, theme and mode switches. |
 | `tools/ds-sync.sh` | Installs into an app, syncs it, and runs nightly. |
+| `js/ds-api.js` | The shared **API** section for every app's Settings (keys other apps use, apps this one talks to). |
+| `server/` | `ds_api.py` (Python) and `ds-api.cjs` (Node): app-to-app API keys. See [API.md](API.md). |
 | `tools/switchboard/` | The patch that adds the Design system page to Switchboard. |
 
 ## 3. Categories
@@ -140,7 +142,11 @@ curl -fsSL https://raw.githubusercontent.com/Wazzabooth1/design-system/main/tool
 
 Then start from `templates/starter.html` and copy `templates/CLAUDE.md` into the app. App-specific CSS goes in the app's own stylesheet, after the system's, and uses tokens (`var(--surface)`, `var(--s4)`) rather than raw values. Switchboard's **Design system** page lists every registered app, shows which are behind the repo, and updates them on demand.
 
-## 13. Checklist before shipping a screen
+## 13. App-to-app API
+
+Every app has an API other apps can call with keys, and a **Settings → API** section to make, see and revoke them and to connect to other apps. Use `server/ds_api.py` or `server/ds-api.cjs` and `js/ds-api.js`; never hand-roll key handling. Full details and wiring in [API.md](API.md).
+
+## 14. Checklist before shipping a screen
 
 - [ ] Registered with `ds-sync --install`, and listed in `apps.json` (which also puts it on the links page)
 - [ ] `data-category` and `data-app` set on `<html>`; app switcher in the top bar
@@ -153,3 +159,4 @@ Then start from `templates/starter.html` and copy `templates/CLAUDE.md` into the
 - [ ] Live activity (queues, now playing) is in the side panel, with a `.narrow-only` fallback under 1200px
 - [ ] Empty, loading and error states all exist
 - [ ] Words are UK English, sentence case, and say what happened
+- [ ] App-to-app API wired in (API.md): `/api/ds/info` answers a key, Settings has the `data-ds-api` section, `api` address in `apps.json`

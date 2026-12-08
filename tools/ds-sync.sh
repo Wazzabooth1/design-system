@@ -60,6 +60,14 @@ sync_one() {  # dest category app
         git -C "$repo" diff --quiet -- "$f" && git -C "$repo" diff --cached --quiet -- "$f" && clean+=("$f")
     done
   fi
+  # Server-side API library (app-to-app keys): any copy of ds_api.py / ds-api.cjs in the app's code is
+  # replaced with the repo's latest, so every app's API stays on the same version.
+  local libroot="${repo:-$(dirname "$dest")}" lib
+  while IFS= read -r -d '' lib; do
+    if [ -n "$repo" ] && git -C "$repo" ls-files --error-unmatch -- "$lib" >/dev/null 2>&1 && git -C "$repo" diff --quiet -- "$lib"; then clean+=("$lib"); fi
+    cp "$CACHE/server/$(basename "$lib")" "$lib"
+  done < <(find "$libroot" -maxdepth 3 \( -name node_modules -o -name venv -o -name .venv -o -name ds -o -name .git \) -prune -o \
+             \( -name ds_api.py -o -name ds-api.cjs \) -type f -print0 2>/dev/null)
   [ ${#html[@]} -gt 0 ] && sed -i -E "s#(/ds/[A-Za-z0-9_./-]+\.(css|js))(\?v=[A-Za-z0-9]*)?#\1?v=$v#g" "${html[@]}"
   # Auto-commit the stamp so the app's repo stays clean. Only pages that were clean before are
   # committed (never anyone's work in progress); push is best-effort.
@@ -68,7 +76,7 @@ sync_one() {  # dest category app
     for f in "${clean[@]}"; do git -C "$repo" diff --quiet -- "$f" || changed+=("$f"); done
     if [ ${#changed[@]} -gt 0 ]; then
       git -C "$repo" -c user.name="${DS_GIT_NAME:-ds-sync}" -c user.email="${DS_GIT_EMAIL:-ds-sync@localhost}" \
-        commit -q -m "Design system: bump asset version to $v" -- "${changed[@]}" &&
+        commit -q -m "Design system: sync to $v (asset stamp, API library)" -- "${changed[@]}" &&
         { timeout 60 git -C "$repo" push -q 2>/dev/null && echo "  committed + pushed version stamp in $repo" ||
           echo "  committed version stamp in $repo (push failed, will go with the next push)"; }
     fi
