@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check an app's app-to-app API end to end, on the app's own host.
 
-    python3 /opt/.design-system/tools/ds-api-selftest.py <base url> <ds-api.json path> [read-only probe path]
+    python3 /opt/.design-system/tools/ds-api-selftest.py <base url> <ds-api.json path> [read-only probe path] [--open]
     e.g. python3 /opt/.design-system/tools/ds-api-selftest.py http://localhost:8080 /opt/partfinder/data/ds-api.json /api/history
 
 Makes a temporary read-only key straight in the store, checks: no key -> 401, key -> info 200, probe GET 200,
@@ -15,8 +15,10 @@ import urllib.request
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "server"))
 from ds_api import DsApi  # noqa: E402
 
-base, store = sys.argv[1].rstrip("/"), sys.argv[2]
-probe = sys.argv[3] if len(sys.argv) > 3 else None
+OPEN = "--open" in sys.argv  # the app has no login of its own, so no-key calls are let in too
+args = [a for a in sys.argv[1:] if a != "--open"]
+base, store = args[0].rstrip("/"), args[1]
+probe = args[2] if len(args) > 2 else None
 owner = os.stat(store) if os.path.exists(store) else os.stat(os.path.dirname(store))
 api = DsApi("selftest", os.path.dirname(store), store=store)
 
@@ -47,7 +49,7 @@ for k in api.list_keys():  # leftovers from an interrupted run
         api.revoke_key(k["id"], purge=True)
 rec, tok = api.create_key("ds-api selftest (temporary)", "read")
 try:
-    checks = [("info without a key is refused", hit("/api/ds/info"), 401),
+    checks = [("info without a key " + ("works (no login app)" if OPEN else "is refused"), hit("/api/ds/info"), 200 if OPEN else 401),
               ("info with the key works", hit("/api/ds/info", tok), 200),
               ("the key can't list keys", hit("/api/ds/keys", tok), 401),
               ("read-only key can't POST", hit("/api/ds/keys", tok, "POST"), 403)]
