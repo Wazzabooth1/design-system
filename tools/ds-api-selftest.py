@@ -19,7 +19,7 @@ OPEN = "--open" in sys.argv  # the app has no login of its own, so no-key calls 
 args = [a for a in sys.argv[1:] if a != "--open"]
 base, store = args[0].rstrip("/"), args[1]
 probe = args[2] if len(args) > 2 else None
-owner = os.stat(store) if os.path.exists(store) else os.stat(os.path.dirname(store))
+owner = os.stat(os.path.dirname(store))  # the data dir belongs to the app's user
 api = DsApi("selftest", os.path.dirname(store), store=store)
 
 
