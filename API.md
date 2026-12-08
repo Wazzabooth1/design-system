@@ -51,6 +51,6 @@ await dsApi.call('offsite', 'GET', '/api/status');          // Node
    - **FastAPI**: `dsapi = DsApi('<app-id>', DATA_DIR, name='<App name>')`. At the **end** of the module call `dsapi.install_fastapi(app, is_logged_in=<fn(request) -> bool>)`, so its middleware runs before the app's login check. In the app's own login check, allow `dsapi.keyed(request)`.
    - **Express**: `const dsApi = require('./ds-api.cjs')({ app, appId, name, dataDir, isLoggedIn: req => … })` straight after `express()`; `app.use(dsApi.late)` after the session middleware; in the app's auth middleware allow `req.dsKey`.
    - **http.server**: call `dsapi.handle_raw(...)` first thing in each handler; see the docstring.
-3. Settings page: `<section data-ds-api></section>` and `<script src="…/ds/js/ds-api.js" defer></script>` after `ds.js`. SPAs call `dsApiSettings(el)` after drawing Settings.
+3. Settings page: `<section data-ds-api></section>` and `<script src="…/ds/js/ds-api.js" defer></script>` after `ds.js`. Single-page apps just include the section in the Settings markup; it mounts itself when it appears.
 4. Give the app an `api` address (LAN, `http://192.168.1.<vmid>:<port>`) in `apps.json`. That's what *Connect an app* fills in.
 5. Test on the app's host: `python3 /opt/.design-system/tools/ds-api-selftest.py http://localhost:<port> <data dir>/ds-api.json /api/<some GET>` (all PASS), and open Settings → API.

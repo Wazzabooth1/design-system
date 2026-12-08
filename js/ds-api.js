@@ -6,7 +6,8 @@
 
    It talks to the app's /api/ds/* endpoints (server/ds_api.py or server/ds-api.cjs in the design-system repo).
    If the app's API lives under a prefix, give it: <section data-ds-api="/myapp"></section>.
-   Single-page apps that draw Settings after load call dsApiSettings(element) once it's in the DOM. */
+   Single-page apps that draw Settings later need nothing extra: a new [data-ds-api] element mounts itself
+   (or call dsApiSettings(element) by hand). */
 (function () {
   var BASE = (window.DS_BASE || '/static/ds').replace(/\/$/, '');
   var appsCache = null;
@@ -198,6 +199,16 @@
   }
 
   window.dsApiSettings = mount;
-  function boot() { Array.prototype.forEach.call(document.querySelectorAll('[data-ds-api]'), mount); }
+  function scan(root) {
+    if (root.nodeType !== 1) return;
+    if (root.matches('[data-ds-api]') && !root.__dsApi) mount(root);
+    Array.prototype.forEach.call(root.querySelectorAll('[data-ds-api]'), function (el) { if (!el.__dsApi) mount(el); });
+  }
+  function boot() {
+    scan(document.body);
+    // Single-page apps that draw Settings later: any new [data-ds-api] mounts by itself.
+    new MutationObserver(function (ms) { ms.forEach(function (m) { Array.prototype.forEach.call(m.addedNodes, scan); }); })
+      .observe(document.body, { childList: true, subtree: true });
+  }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
