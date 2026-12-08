@@ -371,8 +371,8 @@ class DsApi:
         self._routes = routes
 
         class DsApiMiddleware:
-            def __init__(self, inner):
-                self.inner = inner
+            def __init__(self, app, *args, **kwargs):  # older Starlette passes app= by keyword
+                self.inner = app
 
             async def __call__(self, scope, receive, send):
                 if scope["type"] != "http":
