@@ -48,7 +48,7 @@ await dsApi.call('offsite', 'GET', '/api/status');          // Node
    - Python: `server/ds_api.py` next to the app's main module (stdlib only)
    - Node: `server/ds-api.cjs` next to `server.js` (Node 18+, no dependencies)
 2. Wire it in:
-   - **FastAPI**: `dsapi = DsApi('<app-id>', DATA_DIR, name='<App name>')`. At the **end** of the module call `dsapi.install_fastapi(app, is_logged_in=<fn(request) -> bool>)`, so its middleware runs before the app's login check. In the app's own login check, allow `dsapi.keyed(request)`.
+   - **FastAPI**: (plain ASGI middleware, safe with streaming/SSE/websockets) `dsapi = DsApi('<app-id>', DATA_DIR, name='<App name>')`. At the **end** of the module call `dsapi.install_fastapi(app, is_logged_in=<fn(request) -> bool>)`, so its middleware runs before the app's login check. In the app's own login check, allow `dsapi.keyed(request)`.
    - **Express**: `const dsApi = require('./ds-api.cjs')({ app, appId, name, dataDir, isLoggedIn: req => … })` straight after `express()`; `app.use(dsApi.late)` after the session middleware; in the app's auth middleware allow `req.dsKey`.
    - **http.server**: call `dsapi.handle_raw(...)` first thing in each handler; see the docstring.
 3. Settings page: `<section data-ds-api></section>` and `<script src="…/ds/js/ds-api.js" defer></script>` after `ds.js`. Single-page apps just include the section in the Settings markup; it mounts itself when it appears.

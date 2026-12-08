@@ -347,10 +347,17 @@ class DsApi:
 
     # ------------------------------------------------------------------ FastAPI / Starlette
     def install_fastapi(self, app, is_logged_in=lambda req: True) -> None:
-        """Call at the end of the app module (after its own middleware) so this runs first.
+        """Call at the end of the app module, after its own middleware, so this runs first.
+        Plain ASGI (not BaseHTTPMiddleware), so streaming responses, SSE and websockets are untouched:
+        a request without a bk_ key that isn't for /api/ds/* goes straight through.
         /api/ds/* answers never carry CORS headers, so other web pages can't read keys from them."""
+        import inspect
+
         from starlette.concurrency import run_in_threadpool
+        from starlette.requests import Request
         from starlette.responses import JSONResponse
+
+        ds = self
 
         def routes():
             out = []
@@ -363,32 +370,49 @@ class DsApi:
             return out
         self._routes = routes
 
-        @app.middleware("http")
-        async def ds_api_mw(request, call_next):
-            path = request.url.path
-            ip = request.client.host if request.client else None
-            token = self.token_from(request.headers)
-            key = None
-            if token:
-                key, err = await run_in_threadpool(self.verify, token, request.method, ip)
-                if err:
-                    return JSONResponse({"error": err[1]}, status_code=err[0])
-                request.scope["ds_api_key"] = key
-            if path.startswith("/api/ds/"):
+        class DsApiMiddleware:
+            def __init__(self, inner):
+                self.inner = inner
+
+            async def __call__(self, scope, receive, send):
+                if scope["type"] != "http":
+                    return await self.inner(scope, receive, send)
+                path = scope.get("path", "")
+                headers = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope.get("headers", [])}
+                token = ds.token_from(headers)
+                if not token and not path.startswith("/api/ds/"):
+                    return await self.inner(scope, receive, send)
+                method = scope.get("method", "GET")
+                ip = (scope.get("client") or [None])[0]
+                key = None
+                if token:
+                    key, err = await run_in_threadpool(ds.verify, token, method, ip)
+                    if err:
+                        return await JSONResponse({"error": err[1]}, status_code=err[0])(scope, receive, send)
+                    scope["ds_api_key"] = key
+                if not path.startswith("/api/ds/"):
+                    return await self.inner(scope, receive, send)
+                request = Request(scope, receive)
                 body = None
-                if request.method in ("POST", "PUT", "DELETE", "PATCH") and "json" in request.headers.get("content-type", ""):
+                if method in ("POST", "PUT", "DELETE", "PATCH") and "json" in headers.get("content-type", ""):
                     raw = await request.body()  # only JSON bodies count: a cross-site form can't send one
                     try:
                         body = json.loads(raw) if raw else None
                     except ValueError:
                         body = None
-                logged = False if key else bool(is_logged_in(request))
-                status, payload = await run_in_threadpool(self.route, request.method, path + ("?" + request.url.query if request.url.query else ""),
-                                             body, logged, key)
-                return JSONResponse(payload, status_code=status)
-            return await call_next(request)
+                logged = False
+                if not key:
+                    logged = is_logged_in(request)
+                    if inspect.isawaitable(logged):
+                        logged = await logged
+                qs = scope.get("query_string", b"").decode()
+                status, payload = await run_in_threadpool(ds.route, method, path + ("?" + qs if qs else ""),
+                                                          body, bool(logged), key)
+                return await JSONResponse(payload, status_code=status)(scope, receive, send)
+
+        app.add_middleware(DsApiMiddleware)
 
     @staticmethod
     def keyed(request) -> dict | None:
         """The verified API key for this request (FastAPI), or None. Use it in the app's own login check."""
-        return request.scope.get("ds_api_key")
+        return getattr(request, "scope", {}).get("ds_api_key")
