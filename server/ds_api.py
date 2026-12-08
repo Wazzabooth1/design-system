@@ -55,10 +55,15 @@ class DsApi:
         self._touched: dict[str, int] = {}
         self._routes = lambda: []
         os.makedirs(os.path.dirname(self.path) or ".", exist_ok=True)
+        self._mtime = None
         self._db = self._load()
 
     # ------------------------------------------------------------------ storage
     def _load(self) -> dict:
+        try:
+            self._mtime = os.stat(self.path).st_mtime_ns
+        except FileNotFoundError:
+            self._mtime = None
         try:
             with open(self.path) as f:
                 db = json.load(f)
@@ -77,6 +82,16 @@ class DsApi:
         with os.fdopen(fd, "w") as f:
             json.dump(self._db, f, indent=1)
         os.replace(tmp, self.path)
+        self._mtime = os.stat(self.path).st_mtime_ns
+
+    def _fresh(self) -> None:
+        """Pick up changes made by another process (several workers, or a script). Call with the lock held."""
+        try:
+            m = os.stat(self.path).st_mtime_ns
+        except FileNotFoundError:
+            m = None
+        if m != self._mtime:
+            self._db = self._load()
 
     # ------------------------------------------------------------------ keys (inbound)
     @staticmethod
@@ -85,6 +100,7 @@ class DsApi:
 
     def list_keys(self) -> list[dict]:
         with self._lock:
+            self._fresh()
             return [{k: v for k, v in rec.items() if k != "hash"} for rec in self._db["keys"]]
 
     def create_key(self, name: str, scope: str = "full", client_app: str | None = None,
@@ -100,12 +116,14 @@ class DsApi:
                "note": (note or "")[:200], "hint": token[-4:], "hash": self._hash(token),
                "created": _now(), "last_used": None, "last_ip": None, "uses": 0, "revoked": None}
         with self._lock:
+            self._fresh()
             self._db["keys"].append(rec)
             self._save()
         return {k: v for k, v in rec.items() if k != "hash"}, token
 
     def revoke_key(self, kid: str, purge: bool = False) -> bool:
         with self._lock:
+            self._fresh()
             for rec in self._db["keys"]:
                 if rec["id"] == kid:
                     if purge:
@@ -122,6 +140,7 @@ class DsApi:
         if not m:
             return None, (401, "That isn't a valid API key")
         with self._lock:
+            self._fresh()
             rec = next((r for r in self._db["keys"] if r["id"] == m.group(1)), None)
             if not rec or not hmac.compare_digest(rec["hash"], self._hash(token)):
                 return None, (401, "API key not recognised")
@@ -150,6 +169,7 @@ class DsApi:
     # ------------------------------------------------------------------ connections (outbound)
     def list_connections(self, reveal: bool = False) -> list[dict]:
         with self._lock:
+            self._fresh()
             out = []
             for c in self._db["connections"]:
                 c = dict(c)
@@ -165,6 +185,7 @@ class DsApi:
         if not _KEY_RE.match(key):
             raise ValueError("Paste the bk_ key made in the other app's Settings, API")
         with self._lock:
+            self._fresh()
             self._db["connections"] = [c for c in self._db["connections"] if c["app_id"] != app_id]
             rec = {"id": secrets.token_hex(4), "app_id": app_id, "name": name or app_id, "url": url, "key": key,
                    "added": _now(), "last_ok": None, "last_error": None, "last_check": None, "remote": None}
@@ -175,6 +196,7 @@ class DsApi:
 
     def remove_connection(self, cid: str) -> bool:
         with self._lock:
+            self._fresh()
             n = len(self._db["connections"])
             self._db["connections"] = [c for c in self._db["connections"] if c["id"] != cid]
             if len(self._db["connections"]) != n:
@@ -184,10 +206,12 @@ class DsApi:
 
     def _conn(self, ref: str) -> dict | None:
         with self._lock:
+            self._fresh()
             return next((dict(c) for c in self._db["connections"] if ref in (c["id"], c["app_id"])), None)
 
     def _mark(self, cid: str, ok: bool, err: str | None = None, remote: dict | None = None) -> None:
         with self._lock:
+            self._fresh()
             for c in self._db["connections"]:
                 if c["id"] == cid:
                     c["last_check"] = _now()

@@ -28,16 +28,22 @@ const strip = r => { const { hash, ...o } = r; return o; };
 module.exports = function dsApi({ app, appId, name, version, dataDir, store, isLoggedIn = () => true, mount = true }) {
   const file = store || path.join(dataDir, 'ds-api.json');
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  let db;
-  try { db = JSON.parse(fs.readFileSync(file, 'utf8')); }
-  catch (e) { if (e.code !== 'ENOENT') try { fs.renameSync(file, `${file}.broken-${now()}`); } catch (_) {} db = {}; }
-  db.keys = db.keys || []; db.connections = db.connections || [];
+  let db, mtime = null;
+  const stamp = () => { try { return fs.statSync(file).mtimeMs; } catch (_) { return null; } };
+  function load() {
+    mtime = stamp();
+    try { db = JSON.parse(fs.readFileSync(file, 'utf8')); }
+    catch (e) { if (e.code !== 'ENOENT') try { fs.renameSync(file, `${file}.broken-${now()}`); } catch (_) {} db = {}; }
+    db.keys = db.keys || []; db.connections = db.connections || [];
+  }
+  load();
+  const fresh = () => { if (stamp() !== mtime) load(); };  // picks up changes from another process or a script
   const touched = {};
-  const save = () => { const t = file + '.tmp'; fs.writeFileSync(t, JSON.stringify(db, null, 1), { mode: 0o600 }); fs.renameSync(t, file); };
+  const save = () => { const t = file + '.tmp'; fs.writeFileSync(t, JSON.stringify(db, null, 1), { mode: 0o600 }); fs.renameSync(t, file); mtime = stamp(); };
 
   // ---------------------------------------------------------------- keys (inbound)
-  const listKeys = () => db.keys.map(strip);
-  function createKey({ name: n, scope = 'full', client_app = null, note = '' } = {}) {
+  const listKeys = () => { fresh(); return db.keys.map(strip); };
+  function createKey({ name: n, scope = 'full', client_app = null, note = '' } = {}) { fresh();
     n = String(n || '').trim().slice(0, 80);
     if (!n) throw new Error('Give the key a name, usually the app that will use it');
     if (!['read', 'full'].includes(scope)) throw new Error('Access must be read or full');
@@ -48,13 +54,13 @@ module.exports = function dsApi({ app, appId, name, version, dataDir, store, isL
     db.keys.push(rec); save();
     return { key: strip(rec), token };
   }
-  function revokeKey(id, purge) {
+  function revokeKey(id, purge) { fresh();
     const rec = db.keys.find(k => k.id === id);
     if (!rec) return false;
     if (purge) db.keys = db.keys.filter(k => k !== rec); else if (!rec.revoked) rec.revoked = now();
     save(); return true;
   }
-  function verify(token, method = 'GET', ip = null) {
+  function verify(token, method = 'GET', ip = null) { fresh();
     const m = KEY_RE.exec(token || '');
     if (!m) return [null, [401, "That isn't a valid API key"]];
     const rec = db.keys.find(k => k.id === m[1]);
@@ -76,8 +82,8 @@ module.exports = function dsApi({ app, appId, name, version, dataDir, store, isL
   }
 
   // ---------------------------------------------------------------- connections (outbound)
-  const listConnections = () => db.connections.map(c => { const { key, ...o } = c; return { ...o, hint: String(key || '').slice(-4) }; });
-  const conn = ref => db.connections.find(c => c.id === ref || c.app_id === ref);
+  const listConnections = () => { fresh(); return db.connections.map(c => { const { key, ...o } = c; return { ...o, hint: String(key || '').slice(-4) }; }); };
+  const conn = ref => (fresh(), db.connections.find(c => c.id === ref || c.app_id === ref));
   async function request(c, method, p, body, timeoutMs = 15000) {
     const headers = { Authorization: `Bearer ${c.key}`, 'X-DS-App': appId, Accept: 'application/json' };
     if (body !== undefined && body !== null) headers['Content-Type'] = 'application/json';
@@ -90,7 +96,7 @@ module.exports = function dsApi({ app, appId, name, version, dataDir, store, isL
     if (!r.ok) throw new Error(`${c.name} said ${r.status}: ${(data && data.error) || String(text).slice(0, 200)}`);
     return data;
   }
-  function mark(id, ok, err, remote) {
+  function mark(id, ok, err, remote) { fresh();
     const c = db.connections.find(x => x.id === id); if (!c) return;
     c.last_check = now();
     if (ok) { c.last_ok = now(); c.last_error = null; if (remote) c.remote = { app: remote.app, name: remote.name, version: remote.version, scope: remote.scope }; }
@@ -102,7 +108,7 @@ module.exports = function dsApi({ app, appId, name, version, dataDir, store, isL
     try { const info = await request(c, 'GET', '/api/ds/info', null, 8000); mark(c.id, true, null, info); return { ok: true, info }; }
     catch (e) { mark(c.id, false, e.message); return { ok: false, error: e.message }; }
   }
-  async function addConnection({ app_id, url, key, name: n } = {}) {
+  async function addConnection({ app_id, url, key, name: n } = {}) { fresh();
     app_id = String(app_id || '').trim(); url = String(url || '').trim().replace(/\/+$/, ''); key = String(key || '').trim();
     if (!app_id || !/^https?:\/\//.test(url)) throw new Error('Pick the app and give its address, e.g. http://192.168.1.140:3000');
     if (!KEY_RE.test(key)) throw new Error("Paste the bk_ key made in the other app's Settings, API");
@@ -112,7 +118,7 @@ module.exports = function dsApi({ app, appId, name, version, dataDir, store, isL
     await testConnection(rec.id);
     return listConnections().find(c => c.id === rec.id);
   }
-  function removeConnection(id) {
+  function removeConnection(id) { fresh();
     const n = db.connections.length; db.connections = db.connections.filter(c => c.id !== id);
     if (db.connections.length !== n) { save(); return true; } return false;
   }
