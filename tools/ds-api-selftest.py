@@ -48,6 +48,13 @@ for k in api.list_keys():  # leftovers from an interrupted run
     if k["name"] == "ds-api selftest (temporary)":
         api.revoke_key(k["id"], purge=True)
 rec, tok = api.create_key("ds-api selftest (temporary)", "read")
+
+
+def give_back():  # writes replace the file as root; hand it back to the app's user so the app can read it
+    os.chown(store, owner.st_uid, owner.st_gid)
+
+
+give_back()
 try:
     checks = [("info without a key " + ("works (no login app)" if OPEN else "is refused"), hit("/api/ds/info"), 200 if OPEN else 401),
               ("info with the key works", hit("/api/ds/info", tok), 200),
@@ -56,10 +63,11 @@ try:
     if probe:
         checks.append((f"GET {probe} with the key", hit(probe, tok), 200))
     api.revoke_key(rec["id"])
+    give_back()
     checks.append(("revoked key is refused", hit("/api/ds/info", tok), 401))
 finally:
     api.revoke_key(rec["id"], purge=True)
-os.chown(store, owner.st_uid, owner.st_gid)  # writes replace the file as root; give it back to the app
+give_back()
 bad = 0
 for name, got, want in checks:
     ok = got == want
