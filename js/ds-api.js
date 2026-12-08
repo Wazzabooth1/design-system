@@ -199,10 +199,24 @@
   }
 
   window.dsApiSettings = mount;
+  // Apps that redraw their Settings page every so often would wipe a half-filled form or the
+  // one-time key banner, so a redrawn placeholder gets the live section moved into it instead.
+  var live = {};
+  function place(el) {
+    if (el.__dsApi) return;
+    var k = el.getAttribute('data-ds-api') || '';
+    var old = live[k];
+    if (old && old !== el && !old.isConnected) {
+      el.replaceWith(old);
+      if (!old.querySelector('[data-slot] > *')) old.__dsApi.load();   // quiet refresh unless a form is open
+      return;
+    }
+    live[k] = el; mount(el);
+  }
   function scan(root) {
     if (root.nodeType !== 1) return;
-    if (root.matches('[data-ds-api]') && !root.__dsApi) mount(root);
-    Array.prototype.forEach.call(root.querySelectorAll('[data-ds-api]'), function (el) { if (!el.__dsApi) mount(el); });
+    if (root.matches('[data-ds-api]')) place(root);
+    Array.prototype.forEach.call(root.querySelectorAll('[data-ds-api]'), place);
   }
   function boot() {
     scan(document.body);
