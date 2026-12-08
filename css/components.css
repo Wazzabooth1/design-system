@@ -364,6 +364,7 @@ code, .mono { font-family: var(--mono); font-size: 0.9em; }
 .ds-api-form > .row { grid-column: 1 / -1; }
 .ds-api-hide { display: none; }
 .ds-api-tight { gap: var(--s2); }
+.ds-api [data-slot] > .banner { margin-bottom: var(--s3); }
 .ds-api-token, .ds-api-code, .ds-api-eps code { font-family: var(--mono); font-size: var(--fs-xs); }
 .ds-api-token { padding: 6px 10px; border-radius: var(--r-sm, 6px); background: var(--bg); border: 1px solid var(--border); overflow-wrap: anywhere; user-select: all; }
 .ds-api-ref summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: var(--s2); }
