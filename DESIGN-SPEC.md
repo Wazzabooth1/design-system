@@ -121,6 +121,10 @@ Where the common controls sit is decided once, for every app, in the **Design st
 
 For this to work an app only has to follow the shell in section 5: the switcher `<div data-ds-switcher>` in `.topbar`, and the Settings link marked with `href` containing `settings` or `data-nav="settings"`. Don't restyle or move these yourself.
 
+### App version
+
+Every app shows its version in small text at the bottom of the sidebar (bottom of the page on phones; hidden in wall and TV mode), e.g. `v82 · 9 Dec 2026`, with the build, commit and design system version on hover. If the app keeps a real version number (a `VERSION` file, or `## 2.20.0` as the top heading of `CHANGELOG.md`) that's shown; otherwise the build number, which is the app repo's commit count. `ds-sync` writes it to `ds/APP_VERSION` and installs git hooks that rewrite it after every commit, pull or checkout, so it's never stale and never needs bumping by hand. `ds.js` draws it; apps add nothing. Apps not in git show the date their pages last changed.
+
 ## 9. Wall and TV mode
 
 `<html data-mode="wall">` for touch panels (iPad frame, magic mirror) and `data-mode="tv"` for across-the-room screens (the LG TV dashboard). Or open any app with `?mode=wall` / `?mode=tv` (remembered on that device; `?mode=normal` clears it). Modes scale the whole type and spacing scale, hide the sidebar and bottom nav, grow buttons to 56px and give TV a heavy focus ring for the remote. Use `.tile-grid` + `button.tile[aria-pressed]` for big square controls (lights, scenes, appliances).

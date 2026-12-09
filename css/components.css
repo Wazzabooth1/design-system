@@ -374,3 +374,12 @@ code, .mono { font-family: var(--mono); font-size: 0.9em; }
 .ds-api-eps { display: flex; flex-direction: column; gap: 4px; max-height: 260px; overflow: auto; }
 .ds-api-busy { opacity: .6; pointer-events: none; }
 @media (max-width: 560px) { .ds-api .list-item { flex-wrap: wrap; } .ds-api .list-item .grow { flex-basis: calc(100% - 40px); } }
+
+/* ---------- App version (ds.js adds it; the number comes from ds-sync) ---------- */
+.ds-version { font-size: var(--fs-xs); color: var(--faint); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ds-version-side { margin-top: auto; padding: var(--s3) var(--s2) 0; }
+.ds-version-foot { padding: var(--s1) var(--s2) 0; }
+.ds-version-page { display: none; text-align: center; padding: var(--s5) 0 var(--s2); }
+.ds-version-page.always { display: block; }
+@media (max-width: 760px) { .ds-version-page { display: block; } }
+:root[data-mode] .ds-version { display: none; }

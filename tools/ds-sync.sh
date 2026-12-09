@@ -5,6 +5,7 @@
 #   ds-sync --all                                        sync every registered app (the nightly job runs this)
 #   ds-sync --status                                     one line per app: app|dir|category|version|synced(epoch)
 #   ds-sync <static dir> <category> [app-id]             one-off sync without registering
+#   ds-sync --stamp <static dir>                         rewrite the app's version stamp (ds/APP_VERSION) only
 #
 #   e.g.  curl -fsSL https://raw.githubusercontent.com/Wazzabooth1/design-system/main/tools/ds-sync.sh \
 #           | bash -s -- --install /opt/bookhound/static media bookhound
@@ -14,6 +15,9 @@
 # The nightly job runs at 19:43 and logs to /var/log/ds-sync.log. Switchboard's Design page reads --status.
 # If the app lives in a git repo, the ?v= cache-bust stamp is committed (and pushed if it can) automatically;
 # pages with uncommitted edits are stamped but left for you to commit. --all also updates this script itself.
+# App version: every sync writes ds/APP_VERSION (version from VERSION/CHANGELOG.md if kept, else build = commit count; commit, date) from the app's own git repo,
+# and adds git hooks so it's rewritten after every commit, pull or checkout. ds.js shows it at the bottom of the
+# sidebar (bottom of the page on phones). The stamp is kept out of git via .git/info/exclude.
 set -euo pipefail
 
 REPO="${DS_REPO:-https://github.com/Wazzabooth1/design-system.git}"
@@ -36,6 +40,45 @@ fetch() {
   else
     rm -rf "$CACHE"; git clone -q --depth 1 "$REPO" "$CACHE"
   fi
+}
+
+# ---------- App version stamp ----------
+stamp_one() {  # dest
+  local dest="$1" repo="" tmp ds="" n h d
+  [ -d "$dest/ds" ] || return 0
+  [ -f "$dest/ds/VERSION" ] && ds=$(cut -c1-7 "$dest/ds/VERSION")
+  repo=$(git -C "$dest" rev-parse --show-toplevel 2>/dev/null || true)
+  tmp="$dest/ds/.APP_VERSION.$$"
+  if [ -n "$repo" ] && git -C "$repo" rev-parse -q --verify HEAD >/dev/null 2>&1; then
+    n=$(git -C "$repo" rev-list --count HEAD); h=$(git -C "$repo" rev-parse --short=7 HEAD); d=$(git -C "$repo" log -1 --format=%cs)
+    # a real version number wins if the app keeps one: VERSION file or the top "## x.y.z" of CHANGELOG.md
+    local sv=""
+    [ -f "$repo/VERSION" ] && sv=$(grep -oE '[0-9]+\.[0-9]+(\.[0-9]+)?' "$repo/VERSION" | head -1)
+    [ -z "$sv" ] && [ -f "$repo/CHANGELOG.md" ] && sv=$(grep -m1 -oE '^##+ *v?[0-9]+\.[0-9]+(\.[0-9]+)?' "$repo/CHANGELOG.md" | grep -oE '[0-9]+\.[0-9]+(\.[0-9]+)?')
+    printf '{"version":%s,"build":%s,"commit":"%s","date":"%s","ds":"%s"}\n' "${sv:+\"$sv\"}" "$n" "$h" "$d" "$ds" > "$tmp"
+    sed -i 's/"version":,/"version":null,/' "$tmp"
+    local prefix ex hooks hk line q
+    prefix=$(git -C "$dest" rev-parse --show-prefix)
+    ex=$(git -C "$repo" rev-parse --git-path info/exclude); case "$ex" in /*) ;; *) ex="$repo/$ex" ;; esac
+    mkdir -p "$(dirname "$ex")"
+    grep -qxF "/${prefix}ds/APP_VERSION" "$ex" 2>/dev/null || echo "/${prefix}ds/APP_VERSION" >> "$ex"
+    hooks=$(git -C "$repo" rev-parse --git-path hooks); case "$hooks" in /*) ;; *) hooks="$repo/$hooks" ;; esac
+    mkdir -p "$hooks"; q=$(printf %q "$dest")
+    line="[ -x $BIN ] && env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE $BIN --stamp $q >/dev/null 2>&1 || true  # ds-sync: app version"
+    for hk in post-commit post-merge post-rewrite post-checkout; do
+      if [ ! -f "$hooks/$hk" ]; then printf '#!/bin/sh\n%s\n' "$line" > "$hooks/$hk"
+      elif ! grep -qF -- "--stamp $q " "$hooks/$hk"; then
+        if head -1 "$hooks/$hk" | grep -q '^#!'; then sed -i "1a\\
+$line" "$hooks/$hk"; else sed -i "1i\\
+$line" "$hooks/$hk"; fi
+      fi
+      chmod +x "$hooks/$hk"
+    done
+  else  # not in git: fall back to when the pages last changed
+    d=$(find "$dest" -maxdepth 2 -name '*.html' -not -path "$dest/ds/*" -printf '%TF\n' 2>/dev/null | sort | tail -1)
+    printf '{"version":null,"build":null,"commit":null,"date":"%s","ds":"%s"}\n' "${d:-$(date +%F)}" "$ds" > "$tmp"
+  fi
+  chmod 644 "$tmp"; mv -f "$tmp" "$dest/ds/APP_VERSION"
 }
 
 sync_one() {  # dest category app
@@ -81,6 +124,7 @@ sync_one() {  # dest category app
           echo "  committed version stamp in $repo (push failed, will go with the next push)"; }
     fi
   fi
+  stamp_one "$dest" || echo "  couldn't write the app version stamp for $dest"
   echo "$(date '+%F %T') ${app:-app} -> $dest/ds ($(cut -c1-7 "$dest/ds/VERSION"))"
 }
 
@@ -107,6 +151,9 @@ case "${1:-}" in
       install -m 755 "$CACHE/tools/ds-sync.sh" "$BIN"; DS_REEXEC=1 exec "$BIN" --all
     fi
     for c in "${confs[@]}"; do ( . "$c"; sync_one "$DEST" "$CATEGORY" "$APP" ) || echo "$(date '+%F %T') failed: $c"; done
+    ;;
+  --stamp)
+    stamp_one "${2:?usage: ds-sync --stamp <static dir>}"
     ;;
   --status)
     shopt -s nullglob

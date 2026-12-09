@@ -10,6 +10,8 @@
    Toasts:   dsToast('Saved', 'ok' | 'info' | 'warn' | 'bad')
    Icons:    dsIcon('search', 'lg')  -> <svg> string
    Switcher: <div data-ds-switcher></div> in the top bar; mark this app with <html data-app="bookhound">.
+   Version:  the app's version (ds/APP_VERSION, written by ds-sync) shows at the bottom of the sidebar,
+             or the bottom of the page on phones. Nothing to add to the page.
              Single-page apps that render the top bar after load call dsSwitchers() once it's in the DOM. */
 (function () {
   var root = document.documentElement;
@@ -147,6 +149,35 @@
   }
   window.dsLayout = applyLayout;
 
+  /* ---------- App version (ds/APP_VERSION from ds-sync): foot of the sidebar, foot of the page on phones ---------- */
+  var verData = null, verAsked = false;
+  function verDate(s) {
+    var d = new Date(s + 'T12:00:00');
+    return isNaN(d) ? s : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+  function renderVersion() {
+    document.querySelectorAll('.ds-version').forEach(function (el) { el.remove(); });
+    if (!verData || !verData.date) return;
+    var v = verData.version || verData.build;
+    var label = (v ? 'v' + v + ' · ' : 'Updated ') + verDate(verData.date);
+    var tip = [verData.build && 'Build ' + verData.build + (verData.commit ? ' (' + verData.commit + ')' : ''), verData.ds && 'Design system ' + verData.ds].filter(Boolean).join(' · ');
+    function make(where) {
+      var el = document.createElement('div'); el.className = 'ds-version ds-version-' + where;
+      el.textContent = label; if (tip) el.title = tip; return el;
+    }
+    var side = document.querySelector('.sidebar');
+    if (side) { var foot = side.querySelector('.sidebar-foot'); (foot || side).appendChild(make(foot ? 'foot' : 'side')); }
+    var page = document.querySelector('.content') || document.querySelector('main') || document.body;
+    page.appendChild(make(side ? 'page' : 'page always'));
+  }
+  function initVersion() {
+    if (verAsked) return renderVersion();
+    verAsked = true;
+    fetch(BASE + '/APP_VERSION?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { verData = d; renderVersion(); }).catch(function () {});
+  }
+
   function initSwitchers() {
     var hosts = document.querySelectorAll('[data-ds-switcher]');
     if (!hosts.length) return;
@@ -155,7 +186,7 @@
     fetch(BASE + '/apps.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(go)
       .catch(function () { hosts.forEach(function (h) { h.hidden = true; }); });
   }
-  function boot() { try { applyLayout(); } catch (e) {} initSwitchers(); }
+  function boot() { try { applyLayout(); } catch (e) {} initSwitchers(); try { initVersion(); } catch (e) {} }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
   // Apps that draw the top bar themselves (React, Vue) call this after mounting it.
