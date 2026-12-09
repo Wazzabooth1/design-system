@@ -8,6 +8,7 @@ This app uses the **Booth homelab design system** (github.com/Wazzabooth1/design
 - App-specific CSS goes in the app's own stylesheet, after the system's, and uses tokens (`var(--surface)`, `var(--s4)`) not raw colours or pixel values.
 - Status is shown with badges, banners and toasts, never coloured text on its own.
 - Charts take their colours from `dsChart()` (`ds/js/chart-palette.js`) in fixed series order.
+- Any UI change (even one feature on an existing page) brings that page onto the system. Run `ds-lint <static dir>` before committing and fix every error, then render the page and look at it in dark, light and at phone width.
 - Need a new component or icon? Add it to the design-system repo so every app gets it, then sync.
 
 - **Every app has an app-to-app API** (see `API.md` in the design-system repo): the `server/` library wired in, and `<section data-ds-api>` plus `ds/js/ds-api.js` on the Settings page. Never edit `ds_api.py` / `ds-api.cjs` here; ds-sync replaces them.

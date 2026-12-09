@@ -29,6 +29,7 @@ The shared look and feel for Warren's self-hosted apps. Every new app follows th
 | `templates/` | `starter.html` (a new app's first page, everything wired up) and `CLAUDE.md` (drop into a new app's repo). |
 | `preview.html` | Every component on one page, with category, theme and mode switches. |
 | `tools/ds-sync.sh` | Installs into an app, syncs it, and runs nightly. |
+| `tools/ds-lint.py` | Checks an app's UI against this spec (hard-coded colours, sizes and radii, status colours used as decoration, looping animation, undefined classes, emoji, shell). `ds-lint <static dir>`, or `ds-lint --all` on the Proxmox host. |
 | `js/ds-api.js` | The shared **API** section for every app's Settings (keys other apps use, apps this one talks to). |
 | `server/` | `ds_api.py` (Python) and `ds-api.cjs` (Node): app-to-app API keys. See [API.md](API.md). |
 | `tools/switchboard/` | The patch that adds the Design system page to Switchboard. |
@@ -147,6 +148,11 @@ Then start from `templates/starter.html` and copy `templates/CLAUDE.md` into the
 Every app has an API other apps can call with keys, and a **Settings → API** section to make, see and revoke them and to connect to other apps. Use `server/ds_api.py` or `server/ds-api.cjs` and `js/ds-api.js`; never hand-roll key handling. Full details and wiring in [API.md](API.md).
 
 ## 14. Checklist before shipping a screen
+
+This applies to **any** UI change, including adding one thing to an existing page: the page you touch comes onto the system.
+
+- [ ] `ds-lint <static dir>` shows no errors for the files you changed
+- [ ] Rendered and looked at, not just written
 
 - [ ] Registered with `ds-sync --install`, and listed in `apps.json` (which also puts it on the links page)
 - [ ] `data-category` and `data-app` set on `<html>`; app switcher in the top bar

@@ -1,0 +1,230 @@
+#!/usr/bin/env python3
+"""ds-lint: check an app's UI against the Booth Homelab design system (DESIGN-SPEC.md).
+
+Run it before shipping any UI change. It reads the app's own HTML, CSS and JS (never the synced ds/ folder)
+and reports anything that would stop the Design studio's settings reaching the page, or that the spec rules out.
+
+  ds-lint <static dir>            one app (the folder ds-sync installs into, e.g. /opt/proxbridge/static)
+  ds-lint <static dir> <file>...  only these files (paths relative to the static dir, or absolute)
+  ds-lint --all                   on the Proxmox host: every app registered with ds-sync in any running container
+  options: --errors-only, --json
+
+Exit code: 0 clean (warnings allowed), 1 errors found, 2 usage problem.
+
+Errors (must fix):
+  colour      hard-coded colour (#hex, rgb(), hsl(), named) instead of a token
+  font-size   font size not from var(--fs-*)
+  font        font-family not var(--font)/var(--mono)
+  radius      border-radius not from var(--r-*) (0 and 50% are fine)
+  status-deco a status colour (--ok/--info/--warn/--bad) used outside a status component
+  motion      looping animation (spec: calm motion, 150ms fades, nothing bounces)
+  undefined   class used in markup that neither the design system nor the app defines
+  emoji       emoji in the UI (use glyphs from the sprite)
+  shell       <html> missing data-category / data-app, or no app switcher in the top bar
+Warnings (look at it):
+  spacing     raw pixel padding/margin/gap instead of var(--s*)
+  shadow      box-shadow not var(--shadow) (inset rings made from tokens are fine)
+  important   !important outside utility overrides
+"""
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+STATUS = ("--ok", "--info", "--warn", "--bad")
+# selectors where a status colour means a status (the spec's status components, plus rows/cards marked with a state)
+STATUS_SEL = re.compile(r"badge|banner|progress|toast|\b(ok|info|warn|bad|err|error|fail|failed|danger|live|running|clash|done|"
+                        r"success|alert|problem|offline|online|down|up|stale|missed|status|state|health|now|is-done|count|needs)\b", re.I)
+NAMED = r"\b(white|black|red|green|blue|orange|yellow|purple|grey|gray|pink)\b"
+EMOJI = re.compile("[\U0001F300-\U0001FAFF☀-⛿✀-➿\U0001F000-\U0001F2FF]️?")
+TEXTY = re.compile(r"\.(html?|css|js|mjs)$")
+
+def css_blocks(text: str, path: str):
+    """Yield (css, start_line) for a .css file, or each <style> block and style="" attribute in HTML/JS."""
+    if path.endswith(".css"):
+        yield text, 1
+        return
+    if path.endswith((".js", ".mjs")):
+        # CSS built in JavaScript: string pieces that look like rules, e.g. css.textContent = '.a{color:red}' + ...
+        for m in re.finditer(r"""(['"`])((?:(?!\1)[^\n\\]|\\.)*?[.#:\w-][^{}'"`\n]*\{[^{}'"`\n]*:[^{}'"`\n]*\}(?:(?!\1)[^\n\\]|\\.)*)\1""", text):
+            yield m.group(2), text.count("\n", 0, m.start(2)) + 1
+    for m in re.finditer(r"<style[^>]*>(.*?)</style>", text, re.S):
+        yield m.group(1), text.count("\n", 0, m.start(1)) + 1
+    for m in re.finditer(r"""style\s*=\s*(["'`])(.*?)\1""", text, re.S):
+        yield "x{" + m.group(2) + "}", text.count("\n", 0, m.start(2)) + 1
+
+
+def rules(css: str):
+    """Very small CSS reader: yields (selector, declarations, offset). Handles nesting one level (@media)."""
+    css = re.sub(r"/\*.*?\*/", lambda m: " " * len(m.group(0)), css, flags=re.S)
+    for m in re.finditer(r"([^{}]+)\{([^{}]*)\}", css):
+        yield m.group(1).strip(), m.group(2), m.start(2)
+
+
+def defined_classes(css: str) -> set[str]:
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    return set(re.findall(r"\.(-?[_a-zA-Z][\w-]*)", re.sub(r"\{[^{}]*\}", "{}", css)))
+
+
+def used_classes(text: str):
+    """Static class names in markup: class="a b", className = "a b", classList.add('a'). Skips ${...} parts."""
+    for m in re.finditer(r"""class(?:Name)?\s*=\s*(\\?["'`])(.*?)\1""", text, re.S):
+        raw = re.sub(r"\$\{(?:[^{}]|\{[^{}]*\})*\}", " ", m.group(2))
+        raw = re.sub(r"\"\s*\+.*?\+\s*\"", " ", raw)
+        raw = re.sub(r"'\s*\+.*?\+\s*'", " ", raw)
+        if m.group(1).endswith("'") and "+" in raw:
+            raw = re.split(r"'\s*\+", raw)[0]
+        for c in raw.split():
+            if re.fullmatch(r"-?[_a-zA-Z][\w-]*", c):
+                yield c, text.count("\n", 0, m.start()) + 1
+    for m in re.finditer(r"""classList\.(?:add|toggle|contains)\(\s*["']([\w-]+)["']""", text):
+        yield m.group(1), text.count("\n", 0, m.start()) + 1
+
+
+def lint_app(root: Path, only: list[Path] | None = None) -> list[dict]:
+    root = root.resolve()
+    files = only or sorted(p for p in root.rglob("*") if p.is_file() and TEXTY.search(p.name)
+                           and "ds" not in p.relative_to(root).parts[:1] and not re.search(r"\.(bak|orig|old)", p.name)
+                           and "node_modules" not in p.parts and not p.name.endswith(".min.js"))
+    ds_css = ""
+    for p in (root / "ds" / "css").glob("*.css") if (root / "ds" / "css").is_dir() else []:
+        ds_css += p.read_text(errors="replace")
+    texts = {p: p.read_text(errors="replace") for p in files}
+    app_css = "".join(t for p, t in texts.items() if p.suffix == ".css")
+    app_css += "".join("".join(b for b, _ in css_blocks(t, str(p))) for p, t in texts.items() if p.suffix != ".css")
+    known = defined_classes(ds_css) | defined_classes(app_css)
+    out: list[dict] = []
+
+    def add(p, line, rule, level, msg, snip=""):
+        out.append({"file": str(p.relative_to(root)) if p.is_relative_to(root) else str(p), "line": line, "rule": rule,
+                    "level": level, "msg": msg, "snip": snip.strip()[:110]})
+
+    for p, text in texts.items():
+        is_html = p.suffix in (".html", ".htm")
+        if is_html and re.search(r"<html", text, re.I):
+            tag = re.search(r"<html[^>]*>", text, re.I).group(0)
+            if "data-category" not in tag or "data-app" not in tag:
+                add(p, 1, "shell", "error", "<html> needs data-category and data-app", tag)
+            if "topbar" in text and "data-ds-switcher" not in text:
+                add(p, 1, "shell", "error", "top bar has no app switcher (<div data-ds-switcher>)")
+        for css, base in css_blocks(text, str(p)):
+            for sel, body, off in rules(css):
+                line = base + css.count("\n", 0, off)
+                if sel.startswith("@font-face") or sel.startswith(":root") and "--" in body:
+                    continue
+                for decl in body.split(";"):
+                    if ":" not in decl:
+                        continue
+                    prop, val = (x.strip() for x in decl.split(":", 1))
+                    prop = prop.lower()
+                    if prop.startswith("--"):
+                        continue
+                    v = re.sub(r"var\([^()]*(\([^()]*\))?[^()]*\)", "VAR", val)
+                    if re.search(r"#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(", v) or (re.search(NAMED, v) and prop not in ("content", "font-family")):
+                        add(p, line, "colour", "error", f"hard-coded colour in {prop}: use a token", f"{sel} {{ {decl.strip()} }}")
+                    if prop == "font-size" and not re.fullmatch(r"(VAR|inherit|100%|1em|smaller)", v.strip()):
+                        add(p, line, "font-size", "error", "font size not from var(--fs-*)", f"{sel} {{ {decl.strip()} }}")
+                    if prop == "font-family" and "var(--font)" not in val and "var(--mono)" not in val and val.strip() != "inherit":
+                        add(p, line, "font", "error", "use var(--font) or var(--mono)", f"{sel} {{ {decl.strip()} }}")
+                    if prop.startswith("border") and "radius" in prop and not re.fullmatch(r"(\s*(VAR|0|50%|inherit)\s*)+", v):
+                        add(p, line, "radius", "error", "radius not from var(--r-sm|--r|--r-lg|--r-pill)", f"{sel} {{ {decl.strip()} }}")
+                    if any(s + ")" in val or s + " " in val or s + "," in val for s in STATUS) and not STATUS_SEL.search(sel):
+                        add(p, line, "status-deco", "error", "status colour outside a status component (spec 4: meaning only)",
+                            f"{sel} {{ {decl.strip()} }}")
+                    if prop in ("animation", "animation-iteration-count") and "infinite" in val and not re.search(r"spin|shimmer|skeleton|load", val + sel, re.I):
+                        add(p, line, "motion", "error", "looping animation: the spec wants calm motion", f"{sel} {{ {decl.strip()} }}")
+                    if re.fullmatch(r"(padding|margin|gap|row-gap|column-gap)(-\w+)?", prop) and re.search(r"(?<![\w.-])([3-9]|\d\d+)px", v):
+                        add(p, line, "spacing", "warn", "raw pixel spacing: use var(--s1..s7)", f"{sel} {{ {decl.strip()} }}")
+                    if prop == "box-shadow" and v.strip() not in ("VAR", "none") and not re.fullmatch(r"(inset\s+)?(\d+(px)?\s+){2,3}VAR", v.strip()):
+                        add(p, line, "shadow", "warn", "use var(--shadow) or none", f"{sel} {{ {decl.strip()} }}")
+                    if "!important" in val and not re.search(r"\[hidden\]|narrow-only|sr-only", sel):
+                        add(p, line, "important", "warn", "!important", f"{sel} {{ {decl.strip()} }}")
+        if p.suffix != ".css":
+            seen = set()
+            for c, line in used_classes(text):
+                if c not in known and c not in seen:
+                    seen.add(c)
+                    add(p, line, "undefined", "error", f"class .{c} isn't defined by the design system or the app")
+            body = re.sub(r"<(script|style)[^>]*>.*?</\1>", "", text, flags=re.S) if is_html else text
+            for m in EMOJI.finditer(body):
+                if p.suffix == ".js" and not re.search(r"[`'\"].*" + re.escape(m.group(0)), body[max(0, m.start() - 200):m.end()]):
+                    continue
+                add(p, text.count("\n", 0, m.start()) + 1, "emoji", "error", "emoji in the UI: use a glyph from the sprite",
+                    body[max(0, m.start() - 30):m.end() + 30].replace("\n", " "))
+    return out
+
+
+def all_apps() -> list[tuple[str, str, Path]]:
+    """Proxmox host only: copy every registered app's static files out of its container, return (ctid, app, dir)."""
+    res = []
+    tmp = Path(tempfile.mkdtemp(prefix="ds-lint-"))
+    lst = subprocess.run(["pct", "list"], capture_output=True, text=True).stdout.splitlines()[1:]
+    for ln in lst:
+        parts = ln.split()
+        if len(parts) < 2 or parts[1] != "running":
+            continue
+        ct = parts[0]
+        conf = subprocess.run(["pct", "exec", ct, "--", "sh", "-c", "cat /etc/ds-sync.d/*.conf 2>/dev/null"],
+                              capture_output=True, text=True, timeout=30).stdout
+        for blk in re.split(r"(?=^APP=)", conf, flags=re.M):
+            app, dest = re.search(r"^APP=(.*)$", blk, re.M), re.search(r"^DEST=(.*)$", blk, re.M)
+            if not (app and dest):
+                continue
+            d = tmp / f"{ct}-{app.group(1)}"
+            d.mkdir(parents=True, exist_ok=True)
+            tar = subprocess.run(["pct", "exec", ct, "--", "tar", "-C", dest.group(1).strip(), "--exclude=node_modules",
+                                  "-cf", "-", "."], capture_output=True, timeout=120).stdout
+            subprocess.run(["tar", "-C", str(d), "-xf", "-"], input=tar)
+            res.append((ct, app.group(1).strip(), d))
+    return res
+
+
+def report(results: list[dict], title: str, errors_only: bool) -> tuple[int, int]:
+    e = [r for r in results if r["level"] == "error"]
+    w = [r for r in results if r["level"] == "warn"]
+    print(f"\n== {title}: {len(e)} error(s), {len(w)} warning(s)")
+    for r in (e if errors_only else e + w):
+        print(f"  {'ERROR' if r['level'] == 'error' else 'warn '} {r['file']}:{r['line']}  [{r['rule']}] {r['msg']}"
+              + (f"\n         {r['snip']}" if r["snip"] else ""))
+    return len(e), len(w)
+
+
+def main(argv: list[str]) -> int:
+    errors_only = "--errors-only" in argv
+    as_json = "--json" in argv
+    args = [a for a in argv if not a.startswith("--")]
+    if "--all" in argv:
+        tot, summary = 0, {}
+        for ct, app, d in all_apps():
+            r = lint_app(d)
+            summary[f"{app} (CT {ct})"] = r
+            if not as_json:
+                tot += report(r, f"{app} (CT {ct})", errors_only)[0]
+            else:
+                tot += sum(1 for x in r if x["level"] == "error")
+        if as_json:
+            print(json.dumps({k: v for k, v in summary.items()}, indent=1))
+        else:
+            print("\nSummary:")
+            for k, v in summary.items():
+                print(f"  {k:<28} {sum(1 for x in v if x['level'] == 'error'):>4} errors {sum(1 for x in v if x['level'] == 'warn'):>4} warnings")
+        return 1 if tot else 0
+    if not args:
+        print(__doc__)
+        return 2
+    root = Path(args[0])
+    only = [(Path(a) if Path(a).is_absolute() else root / a) for a in args[1:]] or None
+    r = lint_app(root, only)
+    if as_json:
+        print(json.dumps(r, indent=1))
+        return 1 if any(x["level"] == "error" for x in r) else 0
+    n, _ = report(r, str(root), errors_only)
+    return 1 if n else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
