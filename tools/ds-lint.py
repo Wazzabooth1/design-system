@@ -60,9 +60,14 @@ def css_blocks(text: str, path: str):
 
 def rules(css: str):
     """Very small CSS reader: yields (selector, declarations, offset). Handles nesting one level (@media)."""
+    raw = css
     css = re.sub(r"/\*.*?\*/", lambda m: " " * len(m.group(0)), css, flags=re.S)
+    found = False
     for m in re.finditer(r"([^{}]+)\{([^{}]*)\}", css):
-        yield m.group(1).strip(), m.group(2), m.start(2)
+        found = True
+        yield m.group(1).strip(), m.group(2), m.start(2), raw[m.start(2):m.end(2)]
+    if not found and ":" in css and "{" not in css:          # a bare style="" body
+        yield "x", css, 0, raw
 
 
 def defined_classes(css: str) -> set[str]:
@@ -112,25 +117,31 @@ def lint_app(root: Path, only: list[Path] | None = None) -> list[dict]:
             if "topbar" in text and "data-ds-switcher" not in text:
                 add(p, 1, "shell", "error", "top bar has no app switcher (<div data-ds-switcher>)")
         for css, base in css_blocks(text, str(p)):
-            for sel, body, off in rules(css):
+            for sel, body, off, rawbody in rules(css):
                 line = base + css.count("\n", 0, off)
                 if sel.startswith("@font-face") or sel.startswith(":root") and "--" in body:
                     continue
-                for decl in body.split(";"):
-                    if ":" not in decl:
-                        continue
+                decls = [d for d in body.split(";") if ":" in d]
+                rawdecls = rawbody.split(";")
+                for i, decl in enumerate(decls):
                     prop, val = (x.strip() for x in decl.split(":", 1))
                     prop = prop.lower()
                     if prop.startswith("--"):
                         continue
+                    # an explicit, explained exception: /* ds-lint: allow - reason */ in the declaration
+                    if any("ds-lint: allow" in r and decl.strip()[:20] in r for r in rawdecls) or "ds-lint: allow" in rawbody and len(decls) == 1:
+                        continue
+                    # deliberate old-browser fallback: prop:#hex; prop:var(--token)
+                    later = [d.split(":", 1)[1] for d in decls[i + 1:] if d.split(":", 1)[0].strip().lower() == prop]
+                    fallback = any("var(--" in x for x in later)
                     v = re.sub(r"var\([^()]*(\([^()]*\))?[^()]*\)", "VAR", val)
-                    if re.search(r"#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(", v) or (re.search(NAMED, v) and prop not in ("content", "font-family")):
+                    if not fallback and (re.search(r"#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(", v) or (re.search(NAMED, v) and prop not in ("content", "font-family"))):
                         add(p, line, "colour", "error", f"hard-coded colour in {prop}: use a token", f"{sel} {{ {decl.strip()} }}")
-                    if prop == "font-size" and not re.fullmatch(r"(VAR|inherit|100%|1em|smaller)", v.strip()):
+                    if prop == "font-size" and not fallback and not re.fullmatch(r"(VAR|inherit|100%|1em|smaller)", v.strip()) and not ("VAR" in v and not re.search(r"\d(px|rem|pt)\b", v)):
                         add(p, line, "font-size", "error", "font size not from var(--fs-*)", f"{sel} {{ {decl.strip()} }}")
-                    if prop == "font-family" and "var(--font)" not in val and "var(--mono)" not in val and val.strip() != "inherit":
+                    if prop == "font-family" and not fallback and "var(--font)" not in val and "var(--mono)" not in val and val.strip() != "inherit":
                         add(p, line, "font", "error", "use var(--font) or var(--mono)", f"{sel} {{ {decl.strip()} }}")
-                    if prop.startswith("border") and "radius" in prop and not re.fullmatch(r"(\s*(VAR|0|50%|inherit)\s*)+", v):
+                    if prop.startswith("border") and "radius" in prop and not fallback and not re.fullmatch(r"(\s*(VAR|0|50%|inherit|0px)\s*)+", v) and not ("VAR" in v and not re.search(r"\d(px|rem)\b", v)):
                         add(p, line, "radius", "error", "radius not from var(--r-sm|--r|--r-lg|--r-pill)", f"{sel} {{ {decl.strip()} }}")
                     if any(s + ")" in val or s + " " in val or s + "," in val for s in STATUS) and not STATUS_SEL.search(sel):
                         add(p, line, "status-deco", "error", "status colour outside a status component (spec 4: meaning only)",

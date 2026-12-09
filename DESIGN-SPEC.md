@@ -29,7 +29,8 @@ The shared look and feel for Warren's self-hosted apps. Every new app follows th
 | `templates/` | `starter.html` (a new app's first page, everything wired up) and `CLAUDE.md` (drop into a new app's repo). |
 | `preview.html` | Every component on one page, with category, theme and mode switches. |
 | `tools/ds-sync.sh` | Installs into an app, syncs it, and runs nightly. |
-| `tools/ds-lint.py` | Checks an app's UI against this spec (hard-coded colours, sizes and radii, status colours used as decoration, looping animation, undefined classes, emoji, shell). `ds-lint <static dir>`, or `ds-lint --all` on the Proxmox host. |
+| `tools/ds-lint.py` | Checks an app's UI against this spec (hard-coded colours, sizes and radii, status colours used as decoration, looping animation, undefined classes, emoji, shell). `ds-lint <static dir>`, or `ds-lint --all` on the Proxmox host. Exceptions need `/* ds-lint: allow - reason */` on the line. |
+| `tools/ds-fix.py` | The mechanical half: swaps hard-coded sizes, radii, fonts, shadows and exact-match colours for tokens and prints every change. Judgement calls are left for a person. `--legacy <glob>` for pages old browsers show (no color-mix; keeps a plain fallback first). |
 | `js/ds-api.js` | The shared **API** section for every app's Settings (keys other apps use, apps this one talks to). |
 | `server/` | `ds_api.py` (Python) and `ds-api.cjs` (Node): app-to-app API keys. See [API.md](API.md). |
 | `tools/switchboard/` | The patch that adds the Design system page to Switchboard. |
