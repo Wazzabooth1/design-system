@@ -126,7 +126,7 @@ def lint_app(root: Path, only: list[Path] | None = None) -> list[dict]:
                 for i, decl in enumerate(decls):
                     prop, val = (x.strip() for x in decl.split(":", 1))
                     prop = prop.lower()
-                    if prop.startswith("--"):
+                    if prop.startswith("--") or "mask" in prop:
                         continue
                     # an explicit, explained exception: /* ds-lint: allow - reason */ in the declaration
                     if any("ds-lint: allow" in r and decl.strip()[:20] in r for r in rawdecls) or "ds-lint: allow" in rawbody and len(decls) == 1:

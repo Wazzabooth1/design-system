@@ -52,10 +52,12 @@ def fs_token(v: str) -> str | None:
     n = px(v)
     if n is None or n <= 0:
         return None
-    for lim, t in ((12.5, "xs"), (14, "sm"), (16.5, "md"), (21, "lg"), (28, "xl"), (36, "2xl")):
-        if n <= lim:
-            return f"var(--fs-{t})"
-    return f"calc(var(--fs-2xl) * {round(n / 32, 2):g})"
+    sizes = {"xs": 12, "sm": 13, "md": 15, "lg": 18, "xl": 24, "2xl": 32}
+    t = min(sizes, key=lambda k: abs(sizes[k] - n))
+    if abs(sizes[t] - n) / sizes[t] <= 0.12:
+        return f"var(--fs-{t})"
+    t = "xs" if n < 12 else t
+    return f"calc(var(--fs-{t}) * {round(n / sizes[t], 2):g})"
 
 
 def r_token(v: str, side: float | None, height: float | None = None) -> str | None:
@@ -136,7 +138,13 @@ class Fixer:
 
     def decl(self, prop: str, val: str, body: str, sel: str) -> str | None:
         p = prop.lower()
-        if p.startswith("--") or "var(--" in val and not re.search(r"#[0-9a-fA-F]{3,8}\b|rgba?\(|\b\d+(px|rem|pt)\b", val):
+        if p.startswith("--") or "mask" in p:
+            return None
+        # colours only inside var(--x, #fallback): deliberate fallbacks, leave them
+        if re.search(r"#[0-9a-fA-F]{3,8}\b|rgba?\(", val) and not re.search(r"#[0-9a-fA-F]{3,8}\b|rgba?\(", re.sub(r"var\((?:[^()]|\([^()]*\))*\)", "", val)) \
+                and p not in ("font-size",) and "radius" not in p:
+            return None
+        if "var(--" in val and not re.search(r"#[0-9a-fA-F]{3,8}\b|rgba?\(|\b\d+(px|rem|pt)\b", val):
             return None
         if p == "font-size":
             return fs_token(val)
