@@ -160,6 +160,14 @@
       "api": "http://192.168.1.119:8080"
     },
     {
+      "id": "proxmanager",
+      "name": "Proxmox manager",
+      "category": "network",
+      "icon": "server",
+      "url": "http://192.168.1.145:8090",
+      "api": "http://192.168.1.145:8090"
+    },
+    {
       "id": "proxmox",
       "name": "Proxmox",
       "category": "network",
