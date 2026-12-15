@@ -377,8 +377,9 @@
       "id": "isodepot",
       "name": "ISO depot",
       "category": "tools",
-      "icon": "download",
-      "url": "http://192.168.1.112"
+      "icon": "disk",
+      "url": "http://192.168.1.112",
+      "api": "http://192.168.1.112"
     }
   ]
 }
