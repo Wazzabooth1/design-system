@@ -161,7 +161,7 @@
     },
     {
       "id": "proxmanager",
-      "name": "Proxmox manager",
+      "name": "Proxmox manager", "short": "Prox manager",
       "category": "network",
       "icon": "server",
       "url": "http://192.168.1.145:8090",

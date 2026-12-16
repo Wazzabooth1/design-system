@@ -1,6 +1,6 @@
 {
   "name": "Proxmox manager",
-  "short_name": "Proxmox mana",
+  "short_name": "Prox manager",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

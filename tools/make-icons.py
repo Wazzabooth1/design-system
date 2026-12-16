@@ -59,7 +59,7 @@ for app in data["apps"]:
                   {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
                   {"src": "maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]
     manifest = {
-        "name": app["name"], "short_name": app["name"][:12], "start_url": "/", "scope": "/",
+        "name": app["name"], "short_name": app.get("short") or app["name"][:12], "start_url": "/", "scope": "/",
         "display": "standalone", "background_color": BG, "theme_color": BG, "icons": icons,
     }
     json.dump(manifest, open(os.path.join(out, "manifest.webmanifest"), "w"), indent=2)
