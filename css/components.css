@@ -3,6 +3,8 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; }
+/* The hidden attribute always wins, even over components that set display (banner, btn, row...). */
+[hidden] { display: none !important; }
 body {
   background: var(--bg);
   color: var(--text);
