@@ -161,7 +161,8 @@
     },
     {
       "id": "proxmanager",
-      "name": "Proxmox manager", "short": "Prox manager",
+      "name": "Proxmox manager",
+      "short": "Prox manager",
       "category": "network",
       "icon": "server",
       "url": "http://192.168.1.145:8090",
@@ -201,6 +202,13 @@
       "category": "network",
       "icon": "shield",
       "url": "http://192.168.1.108"
+    },
+    {
+      "id": "adguard-replica",
+      "name": "AdGuard Replica",
+      "category": "network",
+      "icon": "shield",
+      "url": "http://192.168.1.116"
     },
     {
       "id": "wud",
