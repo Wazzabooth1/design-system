@@ -1,0 +1,84 @@
+<!doctype html>
+<!-- Sign-in page for a Booth homelab app. Copy into the app's static dir and replace:
+     APP_NAME, CATEGORY, APP_ID, DS (where ds-sync put the system, e.g. /static/ds or /ds) and LOGIN_URL
+     (the app's POST endpoint: JSON {password} in, 200 + session cookie out, 401 on a wrong password, 429 when
+     it's slowing down guesses). After signing in it goes to ?next= (same-site paths only) or /.
+     Shared homelab password: Storage Box Secrets/homelab-app-login.txt. -->
+<html lang="en-GB" data-category="CATEGORY" data-app="APP_ID">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sign in · APP_NAME</title>
+  <link rel="icon" type="image/png" href="DS/brand/favicon-32.png">
+  <link rel="apple-touch-icon" href="DS/brand/apple-touch-icon.png">
+  <link rel="manifest" href="DS/brand/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="APP_NAME">
+  <link rel="stylesheet" href="DS/css/tokens.css">
+  <link rel="stylesheet" href="DS/css/components.css">
+  <script src="DS/js/ds.js"></script>
+  <style>
+    .login-wrap { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: var(--s4); }
+    .login-card { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: var(--s4); }
+    .login-card .brand { padding: 0; }
+    .login-card h1 { margin: 0; font-size: var(--fs-xl); }
+    .login-card p { margin: 0; color: var(--muted); font-size: var(--fs-sm); }
+    .login-card form { display: flex; flex-direction: column; gap: var(--s4); }
+    .login-card .btn { width: 100%; justify-content: center; }
+    .login-foot { display: flex; justify-content: flex-end; }
+  </style>
+</head>
+<body>
+<main class="login-wrap">
+  <div class="card login-card">
+    <div class="brand"><img src="DS/brand/icon.svg" alt="" width="30" height="30" class="brand-mark"><span>APP_NAME</span></div>
+    <div>
+      <h1>Sign in</h1>
+      <p>Use your homelab password.</p>
+    </div>
+    <div class="banner bad" id="err" hidden role="alert">
+      <svg class="icon"><use href="DS/glyphs/icons.svg#alert"/></svg><span id="err-text"></span>
+    </div>
+    <form id="f" autocomplete="on">
+      <input type="text" name="username" value="warren" autocomplete="username" hidden>
+      <div class="field">
+        <label for="pw">Password</label>
+        <input class="input" id="pw" name="password" type="password" autocomplete="current-password" required autofocus>
+      </div>
+      <button class="btn btn-primary" id="go" type="submit">
+        <svg class="icon"><use href="DS/glyphs/icons.svg#key"/></svg>Sign in
+      </button>
+    </form>
+    <div class="login-foot">
+      <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Switch theme" onclick="dsTheme.toggle()">
+        <svg class="icon"><use href="DS/glyphs/icons.svg#moon"/></svg>
+      </button>
+    </div>
+  </div>
+</main>
+<script>
+(function () {
+  var f = document.getElementById('f'), go = document.getElementById('go');
+  var err = document.getElementById('err'), errText = document.getElementById('err-text');
+  function show(msg) { errText.textContent = msg; err.hidden = false; }
+  function next() {
+    var n = new URLSearchParams(location.search).get('next') || '/';
+    return (n.charAt(0) === '/' && n.charAt(1) !== '/' && n.charAt(1) !== '\\') ? n : '/';
+  }
+  f.addEventListener('submit', function (e) {
+    e.preventDefault(); err.hidden = true; go.disabled = true;
+    fetch('LOGIN_URL', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: document.getElementById('pw').value }) })
+      .then(function (r) {
+        if (r.ok) { location.replace(next()); return; }
+        show(r.status === 429 ? 'Too many tries. Wait a minute and try again.'
+          : r.status === 401 ? "That password didn't work." : 'Sign-in failed (' + r.status + '). Try again.');
+        go.disabled = false; document.getElementById('pw').select();
+      })
+      .catch(function () { show("Couldn't reach APP_NAME. Check you're on the home network."); go.disabled = false; });
+  });
+})();
+</script>
+</body>
+</html>

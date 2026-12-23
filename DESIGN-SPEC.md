@@ -152,6 +152,16 @@ Then start from `templates/starter.html` and copy `templates/CLAUDE.md` into the
 
 Every app has an API other apps can call with keys, and a **Settings → API** section to make, see and revoke them and to connect to other apps. Use `server/ds_api.py` or `server/ds-api.cjs` and `js/ds-api.js`; never hand-roll key handling. Full details and wiring in [API.md](API.md).
 
+## 13a. Logins
+
+Every app needs a login (Warren's rule), with one shared homelab password whose plain text lives only on the Storage Box (`Secrets/homelab-app-login.txt`). Apps store just its PBKDF2 hash (`pbkdf2_sha256$<iterations>$<salt hex>$<hash hex>`) and a signed session cookie (30 days, HttpOnly, SameSite=Lax).
+
+- Sign-in page: copy `templates/login.html` into the app's static dir and fill in its placeholders. Don't design a new one.
+- Everything under `/api` needs a session **or** an app-to-app key (`dsapi.keyed(request)` / `req.dsKey`); `/api/ds/*` is guarded by the library with the app's `is_logged_in`.
+- Pages a wall screen, tablet or TV loads (display-only, read-only) may stay open on the LAN, but nothing that changes settings or data. List them in the app's code where the login check lives.
+- Callers that can't send a key yet get a narrow, temporary exemption (one method, one path, one address) with a comment saying when it goes.
+- A Sign out button lives in Settings.
+
 ## 14. Checklist before shipping a screen
 
 This applies to **any** UI change, including adding one thing to an existing page: the page you touch comes onto the system.
@@ -170,4 +180,5 @@ This applies to **any** UI change, including adding one thing to an existing pag
 - [ ] Live activity (queues, now playing) is in the side panel, with a `.narrow-only` fallback under 1200px
 - [ ] Empty, loading and error states all exist
 - [ ] Words are UK English, sentence case, and say what happened
+- [ ] Login required (section 13a); display-only pages are the only open ones
 - [ ] App-to-app API wired in (API.md): `/api/ds/info` answers a key, Settings has the `data-ds-api` section, `api` address in `apps.json`
