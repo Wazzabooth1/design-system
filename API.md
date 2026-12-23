@@ -6,7 +6,7 @@ Every homelab app has an API other apps can call, protected by keys that Warren 
 
 ## How it works
 
-- **Keys (inbound).** App B makes a key for App A in B's Settings → API → *New key*. The key is shown once; B stores only a SHA-256 hash, the name, access level, when it was last used and from which IP.
+- **Keys (inbound).** App B makes a key for App A in B's Settings → API → *New key*. Type a few letters of the app's name to find it. The key is shown once; B stores only a SHA-256 hash, the name, access level, when it was last used and from which IP.
 - **Connections (outbound).** In App A's Settings → API → *Connect an app*, pick B, check its address and paste the key. A tests it straight away (`GET /api/ds/info`) and shows Connected / Failing.
 - **Revoke** in B cuts A off on the next request. Revoked keys stay listed (greyed) until deleted.
 - **Access:** `full` (any method) or `read` (GET/HEAD only).

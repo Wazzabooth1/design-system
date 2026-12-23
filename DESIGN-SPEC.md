@@ -94,7 +94,9 @@ Anything that keeps updating while you use the rest of the app (a downloads queu
 
 ## 6. Components
 
-Side panel (`.workspace` + `.side-panel`, see section 5), card (`.card`, `.card.tight`, `.card.link`), stat tile (`.stat`), buttons (`.btn`, `.btn-primary`, `.btn-ghost`, `.btn-danger`, `.btn-sm`, `.btn-icon`), badges (`.badge.ok|info|warn|bad|accent`), forms (`.field`, `.input`, `.select`, `.textarea`, `.search`, `.switch`), tabs (`.tabs` + `.tab[aria-selected]`), table (`.table-wrap` + `.table`), progress, banner, empty state, media tiles (`.media-grid` + `.media-tile` + `.media-art`, add `.square` for albums and audiobooks), list rows, toasts, skeletons. See `preview.html` for markup.
+Side panel (`.workspace` + `.side-panel`, see section 5), card (`.card`, `.card.tight`, `.card.link`), stat tile (`.stat`), buttons (`.btn`, `.btn-primary`, `.btn-ghost`, `.btn-danger`, `.btn-sm`, `.btn-icon`), badges (`.badge.ok|info|warn|bad|accent`), forms (`.field`, `.input`, `.select`, `.textarea`, `.search`, `.switch`, `.combo`), tabs (`.tabs` + `.tab[aria-selected]`), table (`.table-wrap` + `.table`), progress, banner, empty state, media tiles (`.media-grid` + `.media-tile` + `.media-art`, add `.square` for albums and audiobooks), list rows, toasts, skeletons. See `preview.html` for markup.
+
+Any list of more than about ten choices is a type-to-find box (`.search.combo` + `.combo-list`), not a `<select>`: a few letters narrow it, arrows and Enter or a tap choose, likeliest choices first. The app picker in `js/ds-api.js` is the pattern.
 
 Only one `.btn-primary` per view: the main thing the page is for.
 

@@ -49,10 +49,81 @@
     }
     function appName(id) { var a = st.apps.filter(function (x) { return x.id === id; })[0]; return a ? a.name : id; }
     function appUrl(id) { var a = st.apps.filter(function (x) { return x.id === id; })[0]; return a ? (a.api || a.url || '') : ''; }
-    function appOptions(sel) {
-      return '<option value="">Choose an app…</option>' + st.apps.filter(function (a) { return a.id !== here; })
-        .map(function (a) { return '<option value="' + esc(a.id) + '"' + (a.id === sel ? ' selected' : '') + '>' + esc(a.name) + (a.api ? '' : ' (no API)') + '</option>'; }).join('') +
-        '<option value="other">Something else…</option>';
+    // ---- app picker: type a few letters to narrow the list, arrows and Enter (or a tap) to choose
+    function pickerHtml(label) {
+      var id = 'ds-pick-' + Math.random().toString(36).slice(2, 8);
+      return '<div class="field"><label for="' + id + '">' + label + '</label><div class="combo search" data-pick>' + icon('search') +
+        '<input class="input" id="' + id + '" type="text" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="' + id + '-l" ' +
+        'autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Type to find an app">' +
+        '<input type="hidden" name="app"><div class="combo-list" id="' + id + '-l" role="listbox" hidden></div></div></div>';
+    }
+    // 0 = best: start of the name, start of a word, initials (mf = Media finder), anywhere in it; -1 = no match
+    function rank(a, q) {
+      var n = a.name.toLowerCase(), words = n.split(/[^a-z0-9]+/);
+      if (!q) return 0;
+      if (n.indexOf(q) === 0) return 0;
+      if (words.some(function (w) { return w.indexOf(q) === 0; })) return 1;
+      if (words.map(function (w) { return w.charAt(0); }).join('').indexOf(q) === 0) return 2;
+      var tight = q.replace(/[^a-z0-9]/g, '');
+      return n.indexOf(q) >= 0 || (tight && (words.join('').indexOf(tight) >= 0 || a.id.indexOf(tight) >= 0)) ? 3 : -1;
+    }
+    function picker(slot, onpick) {
+      var box = slot.querySelector('[data-pick]'), inp = box.querySelector('[role=combobox]'), val = box.querySelector('[name=app]');
+      var list = box.querySelector('[role=listbox]'), shown = [], at = -1, chosen = '';
+      // apps that have the API first (plus Home Assistant, which calls them), then the rest; A to Z in each
+      var able = function (a) { return a.api || a.id === 'homeassistant' ? 0 : 1; };
+      var all = st.apps.filter(function (a) { return a.id !== here; })
+        .sort(function (a, b) { return able(a) - able(b) || a.name.localeCompare(b.name); });
+      function mark(i) {
+        at = i;
+        Array.prototype.forEach.call(list.querySelectorAll('[role=option]'), function (o, k) {
+          o.setAttribute('aria-selected', k === i ? 'true' : 'false');
+          if (k === i) {
+            inp.setAttribute('aria-activedescendant', o.id);
+            if (o.offsetTop < list.scrollTop) list.scrollTop = o.offsetTop;
+            else if (o.offsetTop + o.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = o.offsetTop + o.offsetHeight - list.clientHeight;
+          }
+        });
+        if (i < 0) inp.removeAttribute('aria-activedescendant');
+      }
+      function open(q) {
+        q = (q || '').trim().toLowerCase();
+        shown = all.map(function (a, i) { return { a: a, r: rank(a, q), i: i }; }).filter(function (x) { return x.r >= 0; })
+          .sort(function (x, y) { return x.r - y.r || x.i - y.i; }).map(function (x) { return x.a; });
+        list.innerHTML = shown.map(function (a, i) {
+          return '<div class="combo-item" role="option" id="' + list.id + i + '" data-i="' + i + '"><span class="grow">' + esc(a.name) + '</span>' +
+            (able(a) ? '<span class="combo-note">No API</span>' : '') + '</div>';
+        }).join('') + (shown.length ? '' : '<div class="combo-note combo-none">No app called that</div>') +
+          '<div class="combo-item combo-other" role="option" id="' + list.id + shown.length + '" data-i="' + shown.length + '"><span class="grow">Something else…</span></div>';
+        list.hidden = false; inp.setAttribute('aria-expanded', 'true');
+        mark(q ? 0 : -1); if (!q) list.scrollTop = 0;
+      }
+      function close() { list.hidden = true; inp.setAttribute('aria-expanded', 'false'); mark(-1); }
+      function pick(i) {
+        var a = shown[i], typed = inp.value.trim();
+        chosen = a ? a.name : 'Something else';
+        val.value = a ? a.id : 'other'; inp.value = chosen; close();
+        onpick(val.value, a ? '' : typed);
+      }
+      inp.addEventListener('focus', function () { inp.select(); open(''); });
+      inp.addEventListener('click', function () { if (list.hidden) open(''); });
+      inp.addEventListener('input', function () { val.value = ''; chosen = ''; open(inp.value); });
+      inp.addEventListener('keydown', function (e) {
+        var k = e.key, n = shown.length + 1;
+        if (k === 'ArrowDown' || k === 'ArrowUp') {
+          e.preventDefault(); if (list.hidden) { open(''); return; }
+          mark(k === 'ArrowDown' ? (at + 1) % n : (at <= 0 ? n : at) - 1);
+        } else if (k === 'Enter') { e.preventDefault(); if (!list.hidden && at >= 0) pick(at); }
+        else if (k === 'Escape' && !list.hidden) { e.preventDefault(); e.stopPropagation(); close(); }
+      });
+      inp.addEventListener('blur', function () {      // left without choosing: take the only match, else put it back as it was
+        if (list.hidden) return;
+        if (inp.value.trim() && !val.value && shown.length === 1) { pick(0); return; }
+        close(); if (!val.value) inp.value = chosen;
+      });
+      list.addEventListener('mousedown', function (e) { e.preventDefault(); });   // keep the cursor in the box while tapping
+      list.addEventListener('click', function (e) { var o = e.target.closest('[data-i]'); if (o) pick(+o.getAttribute('data-i')); });
+      inp.focus();
     }
 
     function keyRow(k) {
@@ -111,13 +182,13 @@
 
     function newKeyForm(slot) {
       slot.innerHTML = '<div class="ds-api-form">' +
-        '<div class="field"><label>Which app will use it?</label><select class="select input" name="app">' + appOptions('') + '</select></div>' +
+        pickerHtml('Which app will use it?') +
         '<div class="field"><label>Name</label><input class="input" name="name" placeholder="e.g. Media finder"></div>' +
         '<div class="field"><label>Access</label><select class="select input" name="scope"><option value="full">Full access</option><option value="read">Read only (GET)</option></select>' +
         '<span class="hint">Read only is enough if it just needs to look things up.</span></div>' +
         '<div class="row"><button class="btn btn-sm btn-primary" data-act="createkey">Make key</button><button class="btn btn-ghost btn-sm" data-act="cancel">Cancel</button></div></div>';
-      var sel = slot.querySelector('[name=app]'), nm = slot.querySelector('[name=name]');
-      sel.onchange = function () { if (sel.value && sel.value !== 'other') nm.value = appName(sel.value); else if (sel.value === 'other') { nm.value = ''; nm.focus(); } };
+      var nm = slot.querySelector('[name=name]');
+      picker(slot, function (id, typed) { if (id === 'other') { nm.value = typed; nm.focus(); } else nm.value = appName(id); });
     }
     function showToken(slot, tok, kname) {
       slot.innerHTML = '<div class="banner ok">' + icon('check-circle') + '<div class="grow stack ds-api-tight">' +
@@ -132,17 +203,18 @@
     }
     function newConnForm(slot) {
       slot.innerHTML = '<div class="ds-api-form">' +
-        '<div class="field"><label>App</label><select class="select input" name="app">' + appOptions('') + '</select></div>' +
+        pickerHtml('App') +
         '<div class="field ds-api-hide" data-f="other"><label>App id</label><input class="input" name="appid" placeholder="e.g. homeassistant"></div>' +
         '<div class="field"><label>Address</label><input class="input" name="url" placeholder="http://192.168.1.140:3000"><span class="hint">Its address on the home network.</span></div>' +
         '<div class="field"><label>Key</label><input class="input" name="key" placeholder="bk_…" autocomplete="off" spellcheck="false">' +
         '<span class="hint">Make it in the other app: Settings, API, New key, for ' + esc((st.info && st.info.name) || 'this app') + '.</span></div>' +
         '<div class="row"><button class="btn btn-sm btn-primary" data-act="connect">Connect</button><button class="btn btn-ghost btn-sm" data-act="cancel">Cancel</button></div></div>';
-      var sel = slot.querySelector('[name=app]');
-      sel.onchange = function () {
-        slot.querySelector('[data-f=other]').classList.toggle('ds-api-hide', sel.value !== 'other');
-        if (sel.value && sel.value !== 'other') slot.querySelector('[name=url]').value = appUrl(sel.value);
-      };
+      picker(slot, function (id, typed) {
+        var other = slot.querySelector('[data-f=other]');
+        other.classList.toggle('ds-api-hide', id !== 'other');
+        if (id !== 'other') { slot.querySelector('[name=url]').value = appUrl(id); slot.querySelector('[name=key]').focus(); }
+        else { slot.querySelector('[name=appid]').value = typed; slot.querySelector('[name=appid]').focus(); }
+      });
     }
 
     function busy(btn, on) { if (btn) { btn.disabled = on; btn.classList.toggle('ds-api-busy', on); } }
