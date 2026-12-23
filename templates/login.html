@@ -5,7 +5,7 @@
      it's slowing down guesses). After signing in it goes to ?next= (same-site paths only) or /.
      SSO_URL: the app's single sign-on address (/api/auth/sso, see server/ds-sso.cjs). With it, the page goes straight to
      Authentik and the password is the fallback (?local=1, after signing out, or when Authentik is down). For an app
-     without single sign-on, make it empty. If other people use the app, put data-sso="ask" on <html>: the page then
+     without single sign-on, make it empty. If other people use the app, put data-sso="ask" on the html tag: the page then
      offers passkey or password instead of going straight to Authentik.
      PW_LABEL: "homelab password", or "Offsite password" for an app that still has its own.
      Shared homelab password: Storage Box Secrets/homelab-app-login.txt. -->
