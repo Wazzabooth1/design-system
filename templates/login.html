@@ -5,7 +5,8 @@
      it's slowing down guesses). After signing in it goes to ?next= (same-site paths only) or /.
      SSO_URL: the app's single sign-on address (/api/auth/sso, see server/ds-sso.cjs). With it, the page goes straight to
      Authentik and the password is the fallback (?local=1, after signing out, or when Authentik is down). For an app
-     without single sign-on, make it empty.
+     without single sign-on, make it empty. If other people use the app, put data-sso="ask" on <html>: the page then
+     offers passkey or password instead of going straight to Authentik.
      PW_LABEL: "homelab password", or "Offsite password" for an app that still has its own.
      Shared homelab password: Storage Box Secrets/homelab-app-login.txt. -->
 <html lang="en-GB" data-category="CATEGORY" data-app="APP_ID">
@@ -80,7 +81,7 @@
   var sso = 'SSO_URL', q = new URLSearchParams(location.search), why = q.get('sso');
   if (sso.charAt(0) === '/') {
     var to = sso + '?next=' + encodeURIComponent(next());
-    if (!why && !q.has('local')) {
+    if (!why && !q.has('local') && document.documentElement.getAttribute('data-sso') !== 'ask') {
       var last = 0;  // straight back here within 15 seconds = something's wrong, so stop and ask instead of looping
       try { last = +sessionStorage.getItem('ds-sso') || 0; sessionStorage.setItem('ds-sso', Date.now()); } catch (e) {}
       if (Date.now() - last > 15000) { location.replace(to); return; }
@@ -90,7 +91,7 @@
     if (why === 'down') show("Single sign-on isn't answering. Use your PW_LABEL for now.");
     else {
       document.getElementById('sso').hidden = false; f.hidden = true;
-      document.getElementById('hint').textContent = 'Use your passkey, same as the rest of the homelab.';
+      document.getElementById('hint').textContent = 'Use your passkey or your PW_LABEL.';
       if (why) show(why === 'denied' ? "That account isn't allowed in here." : "Single sign-on didn't finish. Try again.");
       document.getElementById('use-pw').addEventListener('click', function () {
         document.getElementById('sso').hidden = true; f.hidden = false; err.hidden = true;
