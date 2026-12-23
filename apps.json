@@ -1,5 +1,5 @@
 {
-  "_note": "The homelab app list. Feeds the app switcher in every app and the links page (http://192.168.1.138), which syncs it nightly. Add an app here when it's built and it appears on both. \"api\" = the app's app-to-app API address on the LAN (see API.md); only apps built on the design system have one.",
+  "_note": "The homelab app list. Feeds the app switcher in every app and the links page (http://192.168.1.138), which syncs it nightly. Add an app here when it's built and it appears on both. \"api\" = the app's app-to-app API address on the LAN (see API.md); only apps built on the design system have one. \"lan\" = the guest behind an app that's opened at a public name, so the nightly links job can match them.",
   "categories": [
     {
       "id": "media",
@@ -54,7 +54,8 @@
       "name": "Radarr",
       "category": "media",
       "icon": "film",
-      "url": "http://192.168.1.113:7878"
+      "url": "https://radarr.wbooth.co.uk",
+      "lan": "192.168.1.113"
     },
     {
       "id": "radarr-docker",
@@ -68,21 +69,24 @@
       "name": "Sonarr",
       "category": "media",
       "icon": "tv",
-      "url": "http://192.168.1.114:8989"
+      "url": "https://sonarr.wbooth.co.uk",
+      "lan": "192.168.1.114"
     },
     {
       "id": "radarr4k",
       "name": "Radarr 4K",
       "category": "media",
       "icon": "film",
-      "url": "http://192.168.1.143:7878"
+      "url": "https://radarr4k.wbooth.co.uk",
+      "lan": "192.168.1.143"
     },
     {
       "id": "prowlarr",
       "name": "Prowlarr",
       "category": "media",
       "icon": "search",
-      "url": "http://192.168.1.142:9696"
+      "url": "https://prowlarr.wbooth.co.uk",
+      "lan": "192.168.1.142"
     },
     {
       "id": "bookhound",
@@ -97,7 +101,8 @@
       "name": "Audiobookshelf",
       "category": "media",
       "icon": "book",
-      "url": "http://192.168.1.117:13378"
+      "url": "https://books.wbooth.co.uk/audiobookshelf",
+      "lan": "192.168.1.117"
     },
     {
       "id": "encore",
@@ -127,21 +132,24 @@
       "name": "Immich",
       "category": "media",
       "icon": "image",
-      "url": "http://192.168.1.105:2283"
+      "url": "https://photos.wbooth.co.uk",
+      "lan": "192.168.1.105"
     },
     {
       "id": "sabnzbd",
       "name": "SABnzbd",
       "category": "media",
       "icon": "download",
-      "url": "http://192.168.1.111:8080"
+      "url": "https://sab.wbooth.co.uk",
+      "lan": "192.168.1.111"
     },
     {
       "id": "qbittorrent",
       "name": "qBittorrent",
       "category": "media",
       "icon": "download",
-      "url": "http://192.168.1.126:8090"
+      "url": "https://qbit.wbooth.co.uk",
+      "lan": "192.168.1.126"
     },
     {
       "id": "switchboard",
@@ -194,21 +202,24 @@
       "name": "AdGuard",
       "category": "network",
       "icon": "shield",
-      "url": "http://192.168.1.107"
+      "url": "https://adguard.wbooth.co.uk",
+      "lan": "192.168.1.107"
     },
     {
       "id": "adguard-kids",
       "name": "AdGuard Kids",
       "category": "network",
       "icon": "shield",
-      "url": "http://192.168.1.108"
+      "url": "https://adguard-kids.wbooth.co.uk",
+      "lan": "192.168.1.108"
     },
     {
       "id": "adguard-replica",
       "name": "AdGuard Replica",
       "category": "network",
       "icon": "shield",
-      "url": "http://192.168.1.116"
+      "url": "https://adguard2.wbooth.co.uk",
+      "lan": "192.168.1.116"
     },
     {
       "id": "wud",
