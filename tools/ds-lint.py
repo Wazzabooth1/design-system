@@ -21,6 +21,8 @@ Errors (must fix):
   undefined   class used in markup that neither the design system nor the app defines
   emoji       emoji in the UI (use glyphs from the sprite)
   shell       <html> missing data-category / data-app, or no app switcher in the top bar
+  api-bypass  the app's server code calls another app's address directly instead of through its saved app-to-app
+              connection (API.md). Checked in the folder that holds ds_api.py / ds-api.cjs, found from the static dir.
 Warnings (look at it):
   spacing     raw pixel padding/margin/gap instead of var(--s*)
   shadow      box-shadow not var(--shadow) (inset rings made from tokens are fine)
@@ -169,6 +171,80 @@ def lint_app(root: Path, only: list[Path] | None = None) -> list[dict]:
     return out
 
 
+# ---------------------------------------------------------------- app-to-app API: no direct calls (API.md)
+LIBS = ("ds_api.py", "ds-api.cjs")
+SHARED = {"ds_api.py", "ds-api.cjs", "ds_sso.py", "ds-sso.cjs", "app_login.py"}
+SKIP_DIRS = {"node_modules", "venv", ".venv", ".git", "ds", "static", "public", "dist", "__pycache__", "data", "logs", "tmp",
+             "backups", "test", "tests", "frontend", ".design-system"}
+CODE = re.compile(r"\.(py|js|cjs|mjs|ts)$")
+ADDR = re.compile(r"https?://192\.168\.1\.(\d+)(?::(\d+))?(?![\d.])")
+
+
+def api_apps() -> list[dict]:
+    """apps.json entries that have the app-to-app API: id, name, ip, ports."""
+    for f in (Path(__file__).resolve().parent.parent / "apps.json", Path("/opt/.design-system/apps.json"), Path("/opt/design-system/apps.json")):
+        try:
+            d = json.loads(f.read_text())
+        except (OSError, ValueError):
+            continue
+        out = []
+        for a in d.get("apps", []):
+            m = [ADDR.match(a.get(k) or "") for k in ("api", "url")]
+            if m[0]:
+                out.append({"id": a["id"], "name": a["name"], "ip": m[0].group(1),
+                            "ports": {x.group(2) or "80" for x in m if x and x.group(1) == m[0].group(1)}})
+        return out
+    print("ds-lint: no apps.json found, so direct calls between apps weren't checked", file=sys.stderr)
+    return []
+
+
+def code_dir(root: Path) -> Path | None:
+    """The app's server folder: the one with the app-to-app library, at or above the static dir (or one level below that)."""
+    p = root.resolve()
+    for up in [p, *list(p.parents)[:4]]:
+        if str(up) in ("/", "/opt", "/srv", "/root", "/home"):
+            break
+        for d in [up, *sorted(x for x in up.iterdir() if x.is_dir() and x.name not in SKIP_DIRS)]:
+            if any((d / lib).is_file() for lib in LIBS):
+                return d
+    return None
+
+
+def lint_api(code: Path, app_id: str | None) -> list[dict]:
+    apps, out = api_apps(), []
+    for p in sorted(code.rglob("*")):
+        rel = p.relative_to(code)
+        if not p.is_file() or not CODE.search(p.name) or p.name in SHARED or set(rel.parts[:-1]) & SKIP_DIRS or ".bak" in p.name:
+            continue
+        lines = p.read_text(errors="replace").splitlines()
+        for i, ln in enumerate(lines):
+            if ln.lstrip().startswith(("#", "//", "*")):
+                continue
+            for m in ADDR.finditer(ln):
+                a = next((x for x in apps if x["ip"] == m.group(1) and (m.group(2) or "80") in x["ports"]), None)
+                if not a or a["id"] == app_id:
+                    continue
+                if "ds-lint: allow" in " ".join(lines[max(0, i - 1):i + 1]):       # with a reason, on this line or the one above
+                    continue
+                out.append({"file": str(rel), "line": i + 1, "rule": "api-bypass", "level": "error",
+                            "msg": f"calls {a['name']} directly: use dsapi.call('{a['id']}', ...) with a saved connection",
+                            "snip": ln.strip()[:110]})
+    return out
+
+
+def app_id_of(root: Path) -> str | None:
+    """Which app this is: data-app on one of its pages, else the ds-sync registration."""
+    for p in list(root.glob("*.html")) + list(root.glob("*/*.html")):
+        m = re.search(r'<html[^>]*data-app="([^"]+)"', p.read_text(errors="replace"), re.I)
+        if m and "ds" not in p.relative_to(root).parts[:1]:
+            return m.group(1)
+    for c in Path("/etc/ds-sync.d").glob("*.conf") if Path("/etc/ds-sync.d").is_dir() else []:
+        t = c.read_text(errors="replace")
+        if re.search(r"^DEST=['\"]?" + re.escape(str(root.resolve())), t, re.M):
+            return (re.search(r"^APP=['\"]?([\w-]+)", t, re.M) or [None, None])[1]
+    return None
+
+
 def all_apps() -> list[tuple[str, str, Path]]:
     """Proxmox host only: copy every registered app's static files out of its container, return (ctid, app, dir)."""
     res = []
@@ -190,6 +266,17 @@ def all_apps() -> list[tuple[str, str, Path]]:
             tar = subprocess.run(["pct", "exec", ct, "--", "tar", "-C", dest.group(1).strip(), "--exclude=node_modules",
                                   "-cf", "-", "."], capture_output=True, timeout=120).stdout
             subprocess.run(["tar", "-C", str(d), "-xf", "-"], input=tar)
+            # the server code next to it, for api-bypass
+            sh = ("d=$1; for i in 1 2 3 4 5; do case $d in /|/opt|/srv|/root|/home) break;; esac; "
+                  "f=$(find $d -maxdepth 2 \\( -name ds_api.py -o -name ds-api.cjs \\) -not -path '*/node_modules/*' | head -1); "
+                  "[ -n \"$f\" ] && { cd $(dirname $f); find . -maxdepth 4 \\( -name '*.py' -o -name '*.js' -o -name '*.cjs' -o -name '*.mjs' \\) "
+                  "-not -path '*/node_modules/*' -not -path '*/venv/*' -not -path '*/static/*' -not -path '*/public/*' -size -2000k "
+                  "| tar -cf - -T -; exit; }; d=$(dirname $d); done")
+            code = subprocess.run(["pct", "exec", ct, "--", "sh", "-c", sh, "sh", dest.group(1).strip().strip("'\"")],
+                                  capture_output=True, timeout=120).stdout
+            if code:
+                (tmp / f"{ct}-{app.group(1)}-code").mkdir(exist_ok=True)
+                subprocess.run(["tar", "-C", str(tmp / f"{ct}-{app.group(1)}-code"), "-xf", "-"], input=code)
             res.append((ct, app.group(1).strip(), d))
     return res
 
@@ -212,6 +299,8 @@ def main(argv: list[str]) -> int:
         tot, summary = 0, {}
         for ct, app, d in all_apps():
             r = lint_app(d)
+            cd = d.with_name(d.name + "-code")
+            r += lint_api(cd, app) if cd.is_dir() else []
             summary[f"{app} (CT {ct})"] = r
             if not as_json:
                 tot += report(r, f"{app} (CT {ct})", errors_only)[0]
@@ -230,6 +319,8 @@ def main(argv: list[str]) -> int:
     root = Path(args[0])
     only = [(Path(a) if Path(a).is_absolute() else root / a) for a in args[1:]] or None
     r = lint_app(root, only)
+    cd = code_dir(root)
+    r += lint_api(cd, app_id_of(root)) if cd else []
     if as_json:
         print(json.dumps(r, indent=1))
         return 1 if any(x["level"] == "error" for x in r) else 0

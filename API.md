@@ -55,8 +55,37 @@ await dsApi.call('offsite', 'GET', '/api/status');          // Node
 4. Give the app an `api` address (LAN, `http://192.168.1.<vmid>:<port>`) in `apps.json`. That's what *Connect an app* fills in.
 5. Test on the app's host: `python3 /opt/.design-system/tools/ds-api-selftest.py http://localhost:<port> <data dir>/ds-api.json /api/<some GET>` (all PASS), and open Settings → API.
 
+## Who talks to whom
+
+Kept live on Switchboard → Connections, which also says what each link is for. As of 23 December 2026:
+
+| Caller | Calls | For | Access |
+|---|---|---|---|
+| Wall Player | TubeYard | YouTube channels and videos | read |
+| Wall Player | WarrDash | Core services tile | read |
+| Wall Player | Media finder | Audiobooks on the now playing tile | read |
+| Wall Player | Switchboard | TV Studio settings (key fenced to `/api/tv-feed/`) | full |
+| Display Studio | Wall Player | Plex tiles, artwork, core services | read |
+| WarrDash | BookHound | AudioBookBay status | read |
+| WarrDash | Media finder | Cinema widget (key fenced to `/api/v1/`) | full |
+| Media finder | BookHound | Audiobook searches and downloads | full |
+| Switchboard | WarrDash | To-do cards | full |
+| Offsite | Switchboard | Job lock | full |
+| Proxmox host (`sb-lock`) | Switchboard | Job lock | full |
+| Proxmox manager | Switchboard | Tower and guest health | full |
+| Home lab voice (Skynet) | Media finder | Questions and requests by voice | full |
+| Home Assistant | Home lab voice | House events to announce | full |
+| Home Assistant | Media finder | Notification buttons (key fenced to those two routes) | full |
+| Home Assistant | Wall Player | Panel remote volume | full |
+
+Not app-to-app calls, so no key: pages a wall screen or tablet loads, links a browser opens, and Skynet's homelab data, which the Proxmox host writes straight into its container so Skynet never holds a Switchboard key.
+
+**Fences.** A key acts as Warren, so if the caller only needs a corner of the app, fence it in the target: `KEY_FENCE` in Switchboard's `app.py` and Media finder's `server.js` are the pattern.
+
+**ds-lint** reports `api-bypass` when an app's server code holds another app's address. If it's only a link, say so on the line above: `ds-lint: allow - reason`.
+
 ## Security notes
 
 - Only a SHA-256 of each key is stored; the key itself is shown once.
 - `/api/ds/*` answers never carry CORS headers and only read JSON bodies, so another web page can't make or read keys through your browser.
-- Apps with no login of their own (TubeYard, Wall Player, Display Studio, Wine Tracker, Speedcheck) let anyone on the LAN manage their keys, same as the rest of those apps. Giving them a login fixes both.
+- Every app needs a login (DESIGN-SPEC.md 13a): without one, anyone on the LAN can manage its keys.

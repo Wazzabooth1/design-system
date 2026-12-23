@@ -29,7 +29,7 @@ The shared look and feel for Warren's self-hosted apps. Every new app follows th
 | `templates/` | `starter.html` (a new app's first page, everything wired up) and `CLAUDE.md` (drop into a new app's repo). |
 | `preview.html` | Every component on one page, with category, theme and mode switches. |
 | `tools/ds-sync.sh` | Installs into an app, syncs it, and runs nightly. |
-| `tools/ds-lint.py` | Checks an app's UI against this spec (hard-coded colours, sizes and radii, status colours used as decoration, looping animation, undefined classes, emoji, shell). `ds-lint <static dir>`, or `ds-lint --all` on the Proxmox host. Exceptions need `/* ds-lint: allow - reason */` on the line. |
+| `tools/ds-lint.py` | Checks an app's UI against this spec (hard-coded colours, sizes and radii, status colours used as decoration, looping animation, undefined classes, emoji, shell), and its server code for direct calls to other apps (`api-bypass`, see API.md). `ds-lint <static dir>`, or `ds-lint --all` on the Proxmox host. Exceptions need `/* ds-lint: allow - reason */` on the line. |
 | `tools/ds-fix.py` | The mechanical half: swaps hard-coded sizes, radii, fonts, shadows and exact-match colours for tokens and prints every change. Judgement calls are left for a person. `--legacy <glob>` for pages old browsers show (no color-mix; keeps a plain fallback first). |
 | `js/ds-api.js` | The shared **API** section for every app's Settings (keys other apps use, apps this one talks to). |
 | `server/` | `ds_api.py` (Python) and `ds-api.cjs` (Node): app-to-app API keys. See [API.md](API.md). |
@@ -183,4 +183,5 @@ This applies to **any** UI change, including adding one thing to an existing pag
 - [ ] Empty, loading and error states all exist
 - [ ] Words are UK English, sentence case, and say what happened
 - [ ] Login required (section 13a); display-only pages are the only open ones
+- [ ] Calls to other apps go through saved connections, and `ds-lint` shows no `api-bypass`
 - [ ] App-to-app API wired in (API.md): `/api/ds/info` answers a key, Settings has the `data-ds-api` section, `api` address in `apps.json`
