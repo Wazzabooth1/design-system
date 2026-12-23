@@ -5,6 +5,8 @@
        loginPage: '/login.html', signIn: (req, res) => { ...set the app's session cookie... } });
 
    origins: every address the app is opened at; the one matching the Host header is used, else the first.
+   cookie: the app's session cookie name. Opening the app (typed, bookmark, link from elsewhere) always goes back through
+   Authentik, which asks for the passkey; moving around inside it, refreshing, and the 20 seconds after signing in don't count.
    Mount it where signed-out visitors can reach it. Adds:
      GET /api/auth/sso?next=/path     off to Authentik (back to the password page if Authentik is down)
      GET /api/auth/sso/callback       checks the answer, calls signIn, goes to next
@@ -13,7 +15,7 @@
 const crypto = require('crypto');
 
 module.exports = function sso({ app, clientId, origin, origins = [origin], signIn, loginPage = '/login.html', base = '/api/auth/sso',
-  issuer = 'https://auth.wbooth.co.uk', group = 'homelab-admins' }) {
+  issuer = 'https://auth.wbooth.co.uk', group = 'homelab-admins', cookie = '' }) {
   const COOKIE = 'ds_sso', O = issuer + '/application/o';
   const redirectUri = req => (origins.find(o => new URL(o).host === req.headers.host) || origins[0]) + base + '/callback';
   const b64 = b => b.toString('base64url');
@@ -21,6 +23,19 @@ module.exports = function sso({ app, clientId, origin, origins = [origin], signI
   const ask = (url, opts = {}) => fetch(url, { ...opts, signal: AbortSignal.timeout(6000) });
   const back = (res, why, next) => res.redirect(302, `${loginPage}?sso=${why}&next=${encodeURIComponent(next || '/')}`);
   const clear = `${COOKIE}=; Path=${base}; Max-Age=0; HttpOnly; SameSite=Lax`;
+
+  // Opening the app with an old sign-in: sign out and ask again.
+  app.use((req, res, next) => {
+    const h = req.headers, have = String(h.cookie || '').split(';').map(c => c.split('=')[0].trim());
+    let from = ''; try { from = new URL(h.referer).host; } catch (_) {}
+    if (!cookie || req.method !== 'GET' || req.path === loginPage || req.path.startsWith('/api/') || !/text\/html/.test(h.accept || '')
+      || /max-age=0|no-cache/.test(h['cache-control'] || '') || h['sec-fetch-site'] === 'same-origin' || from === h.host
+      || !have.includes(cookie) || have.includes('ds_fresh')) return next();
+    res.setHeader('Cache-Control', 'no-store');
+    if (/prefetch/.test((h['sec-purpose'] || '') + (h.purpose || ''))) return res.status(503).end();  // the browser guessing ahead
+    res.setHeader('Set-Cookie', `${cookie}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax`);
+    res.redirect(302, `${base}?next=${encodeURIComponent(safeNext(req.originalUrl))}`);
+  });
 
   app.get(base, async (req, res) => {
     const next = safeNext(req.query.next);
@@ -54,7 +69,10 @@ module.exports = function sso({ app, clientId, origin, origins = [origin], signI
       if (!Array.isArray(user.groups) || !user.groups.includes(group)) { res.setHeader('Set-Cookie', clear); return back(res, 'denied', next); }
       signIn(req, res, user);
       res.append('Set-Cookie', clear);
-      res.redirect(302, next);
+      res.append('Set-Cookie', 'ds_fresh=1; Path=/; Max-Age=20; HttpOnly; SameSite=Lax');
+      // A page rather than a redirect, so the app sees the visit coming from itself.
+      const to = next.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+      res.type('html').send(`<!doctype html><meta charset="utf-8"><title>Signing in</title><meta http-equiv="refresh" content="0;url=${to}"><a href="${to}">Carry on</a>`);
     } catch (e) { console.error('sso:', e.message); res.setHeader('Set-Cookie', clear); back(res, 'failed', next); }
   });
 };

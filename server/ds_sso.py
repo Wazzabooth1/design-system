@@ -8,6 +8,9 @@ Sits next to the app's own password login, which stays as the fallback. Public c
 
 origins: every address the app is opened at; the one matching the Host header is used, else the first.
 cookies(https): the Set-Cookie value(s) that sign Warren in to this app.
+Opening the app (typed, bookmark, link from elsewhere) always goes back through Authentik, which asks for the passkey.
+Moving around inside the app, refreshing, and the 20 seconds after signing in don't count. shared=True (apps other people
+use with the password) does that only for browsers that signed in with a passkey.
 Adds GET /api/auth/sso?next=/path (back to the password page if Authentik is down) and /api/auth/sso/callback.
 The Authentik side is made by setup-apps.py in the authentik repo.
 """
@@ -38,9 +41,10 @@ def _safe_next(n) -> str:
 
 class DsSso:
     def __init__(self, client_id: str, origins: list[str], cookies, login_page: str = "/login",
-                 base: str = "/api/auth/sso", issuer: str = "https://auth.wbooth.co.uk", group: str = "homelab-admins"):
+                 base: str = "/api/auth/sso", issuer: str = "https://auth.wbooth.co.uk", group: str = "homelab-admins",
+                 shared: bool = False):
         self.client_id, self.origins, self.cookies = client_id, list(origins), cookies
-        self.login_page, self.base, self.group = login_page, base, group
+        self.login_page, self.base, self.group, self.shared = login_page, base, group, shared
         self.o = issuer + "/application/o"
         self._clear = f"{COOKIE}=; Path={base}; Max-Age=0; HttpOnly; SameSite=Lax"
 
@@ -61,6 +65,9 @@ class DsSso:
     def handle(self, method: str, target: str, headers):
         """None if it isn't ours. Talks to Authentik, so call it off the event loop."""
         u = urlsplit(target)
+        opened = self._opening(method, target, u.path, headers)
+        if opened:
+            return opened
         if method != "GET" or u.path not in (self.base, self.base + "/callback"):
             return None
         q = {k: v[0] for k, v in parse_qs(u.query).items()}
@@ -68,6 +75,23 @@ class DsSso:
         if u.path == self.base:
             return self._start(_safe_next(q.get("next")), redirect)
         return self._finish(q, headers.get("cookie") or headers.get("Cookie") or "", redirect)
+
+    def _opening(self, method: str, target: str, path: str, headers):
+        """The answer to someone opening the app with an old sign-in: sign out and ask again. None if it isn't that."""
+        def h(k):
+            return headers.get(k) or headers.get(k.title()) or ""
+        if (method != "GET" or path == self.login_page or path.startswith("/api/") or "text/html" not in h("accept")
+                or re.search(r"max-age=0|no-cache", h("cache-control")) or h("sec-fetch-site") == "same-origin"
+                or urlsplit(h("referer")).netloc == h("host")):
+            return None
+        have = {c.partition("=")[0].strip() for c in h("cookie").split(";")}
+        mine = [n for n in (c.partition("=")[0] for c in self.cookies(False)) if n in have]
+        if not mine or "ds_fresh" in have or (self.shared and "ds_via" not in have):
+            return None
+        if "prefetch" in h("sec-purpose") + h("purpose"):
+            return 503, [("Cache-Control", "no-store")], b""  # the browser guessing ahead: let it ask again for real
+        return 302, [("Location", f"{self.base}?next={quote(_safe_next(target), safe='')}"), ("Cache-Control", "no-store"),
+                     *(("Set-Cookie", f"{n}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax") for n in mine)], b""
 
     def _start(self, nxt: str, redirect: str):
         try:
@@ -108,6 +132,8 @@ class DsSso:
         body = (f'<!doctype html><meta charset="utf-8"><title>Signing in</title><meta http-equiv="refresh" content="0;url={to}">'
                 f'<a href="{to}">Carry on</a>').encode()
         return 200, [("Content-Type", "text/html; charset=utf-8"), ("Cache-Control", "no-store"), ("Set-Cookie", self._clear),
+                     ("Set-Cookie", "ds_fresh=1; Path=/; Max-Age=20; HttpOnly; SameSite=Lax"),
+                     ("Set-Cookie", "ds_via=sso; Path=/; Max-Age=5184000; HttpOnly; SameSite=Lax"),
                      *(("Set-Cookie", c) for c in self.cookies(redirect.startswith("https://")))], body
 
     def install_fastapi(self, app) -> None:
@@ -118,11 +144,13 @@ class DsSso:
                 self.inner = app
 
             async def __call__(self, scope, receive, send):
-                if scope["type"] != "http" or not scope.get("path", "").startswith(me.base):
+                if scope["type"] != "http" or scope["method"] != "GET":
                     return await self.inner(scope, receive, send)
                 hdrs = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope.get("headers", [])}
-                target = scope["path"] + "?" + scope.get("query_string", b"").decode("latin-1")
-                r = await asyncio.to_thread(me.handle, scope["method"], target, hdrs)
+                qs = scope.get("query_string", b"").decode("latin-1")
+                target = scope["path"] + ("?" + qs if qs else "")
+                r = (await asyncio.to_thread(me.handle, "GET", target, hdrs) if scope["path"].startswith(me.base)
+                     else me._opening("GET", target, scope["path"], hdrs))
                 if r is None:
                     return await self.inner(scope, receive, send)
                 h = [(k.lower().encode("latin-1"), v.encode("latin-1")) for k, v in r[1]]

@@ -158,6 +158,7 @@ Every app needs a login (Warren's rule), with one shared homelab password whose 
 
 - Sign-in page: copy `templates/login.html` into the app's static dir and fill in its placeholders. Don't design a new one.
 - Single sign-on (Authentik) comes first, the homelab password is the fallback: use `server/ds-sso.cjs` (Express) or `server/ds_sso.py` (FastAPI, http.server) and set `SSO_URL` in the page. Only members of `homelab-admins` get in. Sign out goes to `<login page>?local=1`, or it would sign straight back in.
+- Opening an app always asks for the passkey, even with an old session (Warren's rule, 23 Dec 2026). The SSO library does it: it goes by the page the visit came from, so don't send `Referrer-Policy: no-referrer` (use `same-origin`). In `ds-sso.cjs` pass `cookie: '<session cookie name>'`; apps other people use with the password pass `shared=True` in `ds_sso.py`.
 - Everything under `/api` needs a session **or** an app-to-app key (`dsapi.keyed(request)` / `req.dsKey`); `/api/ds/*` is guarded by the library with the app's `is_logged_in`.
 - Pages a wall screen, tablet or TV loads (display-only, read-only) may stay open on the LAN, but nothing that changes settings or data. List them in the app's code where the login check lives.
 - Callers that can't send a key yet get a narrow, temporary exemption (one method, one path, one address) with a comment saying when it goes.
