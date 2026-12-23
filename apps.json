@@ -43,26 +43,12 @@
       "url": "http://192.168.1.99:32400/web"
     },
     {
-      "id": "overseerr",
-      "name": "Overseerr",
-      "category": "media",
-      "icon": "search",
-      "url": "http://192.168.1.121:5055"
-    },
-    {
       "id": "radarr",
       "name": "Radarr",
       "category": "media",
       "icon": "film",
       "url": "https://radarr.wbooth.co.uk",
       "lan": "192.168.1.113"
-    },
-    {
-      "id": "radarr-docker",
-      "name": "Radarr (Docker)",
-      "category": "media",
-      "icon": "film",
-      "url": "http://192.168.1.121:7878"
     },
     {
       "id": "sonarr",
@@ -351,13 +337,6 @@
       "category": "tools",
       "icon": "gamepad",
       "url": "http://192.168.1.104:8080"
-    },
-    {
-      "id": "tinypin",
-      "name": "TinyPin",
-      "category": "tools",
-      "icon": "pin",
-      "url": "http://192.168.1.121:3000"
     },
     {
       "id": "links",
