@@ -181,14 +181,14 @@
       "name": "Proxmox",
       "category": "network",
       "icon": "server",
-      "url": "https://192.168.1.66:8006"
+      "url": "https://proxmox.wbooth.co.uk", "lan": "192.168.1.66"
     },
     {
       "id": "unraid",
       "name": "Tower",
       "category": "network",
       "icon": "disk",
-      "url": "http://192.168.1.99"
+      "url": "https://tower.wbooth.co.uk", "lan": "192.168.1.99"
     },
     {
       "id": "unifi",
@@ -226,7 +226,7 @@
       "name": "WUD",
       "category": "network",
       "icon": "refresh",
-      "url": "http://192.168.1.136:3000"
+      "url": "https://wud.wbooth.co.uk", "lan": "192.168.1.136"
     },
     {
       "id": "portainer",
