@@ -157,6 +157,7 @@ Every app has an API other apps can call with keys, and a **Settings → API** s
 Every app needs a login (Warren's rule), with one shared homelab password whose plain text lives only on the Storage Box (`Secrets/homelab-app-login.txt`). Apps store just its PBKDF2 hash (`pbkdf2_sha256$<iterations>$<salt hex>$<hash hex>`) and a signed session cookie (30 days, HttpOnly, SameSite=Lax).
 
 - Sign-in page: copy `templates/login.html` into the app's static dir and fill in its placeholders. Don't design a new one.
+- Single sign-on (Authentik) comes first, the homelab password is the fallback: use `server/ds-sso.cjs` (Express) and set `SSO_URL` in the page. Only members of `homelab-admins` get in. Sign out goes to `<login page>?local=1`, or it would sign straight back in.
 - Everything under `/api` needs a session **or** an app-to-app key (`dsapi.keyed(request)` / `req.dsKey`); `/api/ds/*` is guarded by the library with the app's `is_logged_in`.
 - Pages a wall screen, tablet or TV loads (display-only, read-only) may stay open on the LAN, but nothing that changes settings or data. List them in the app's code where the login check lives.
 - Callers that can't send a key yet get a narrow, temporary exemption (one method, one path, one address) with a comment saying when it goes.

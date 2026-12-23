@@ -110,7 +110,7 @@ sync_one() {  # dest category app
     if [ -n "$repo" ] && git -C "$repo" ls-files --error-unmatch -- "$lib" >/dev/null 2>&1 && git -C "$repo" diff --quiet -- "$lib"; then clean+=("$lib"); fi
     cp "$CACHE/server/$(basename "$lib")" "$lib"
   done < <(find "$libroot" -maxdepth 3 \( -name node_modules -o -name venv -o -name .venv -o -name ds -o -name .git \) -prune -o \
-             \( -name ds_api.py -o -name ds-api.cjs \) -type f -print0 2>/dev/null)
+             \( -name ds_api.py -o -name ds-api.cjs -o -name ds-sso.cjs \) -type f -print0 2>/dev/null)
   [ ${#html[@]} -gt 0 ] && sed -i -E "s#(/ds/[A-Za-z0-9_./-]+\.(css|js))(\?v=[A-Za-z0-9]*)?#\1?v=$v#g" "${html[@]}"
   # Auto-commit the stamp so the app's repo stays clean. Only pages that were clean before are
   # committed (never anyone's work in progress); push is best-effort.

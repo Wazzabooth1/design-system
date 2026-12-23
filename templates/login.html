@@ -3,6 +3,9 @@
      APP_NAME, CATEGORY, APP_ID, DS (where ds-sync put the system, e.g. /static/ds or /ds) and LOGIN_URL
      (the app's POST endpoint: JSON {password} in, 200 + session cookie out, 401 on a wrong password, 429 when
      it's slowing down guesses). After signing in it goes to ?next= (same-site paths only) or /.
+     SSO_URL: the app's single sign-on address (/api/auth/sso, see server/ds-sso.cjs). With it, the page goes straight to
+     Authentik and the password is the fallback (?local=1, after signing out, or when Authentik is down). For an app
+     without single sign-on, make it empty.
      Shared homelab password: Storage Box Secrets/homelab-app-login.txt. -->
 <html lang="en-GB" data-category="CATEGORY" data-app="APP_ID">
 <head>
@@ -24,7 +27,8 @@
     .login-card .brand { padding: 0; }
     .login-card h1 { margin: 0; font-size: var(--fs-xl); }
     .login-card p { margin: 0; color: var(--muted); font-size: var(--fs-sm); }
-    .login-card form { display: flex; flex-direction: column; gap: var(--s4); }
+    .login-sso:not([hidden]) { display: flex; flex-direction: column; gap: var(--s3); }
+    .login-card form:not([hidden]) { display: flex; flex-direction: column; gap: var(--s4); }
     .login-card .btn { width: 100%; justify-content: center; }
     .login-foot { display: flex; justify-content: flex-end; }
   </style>
@@ -35,10 +39,16 @@
     <div class="brand"><img src="DS/brand/icon.svg" alt="" width="30" height="30" class="brand-mark"><span>APP_NAME</span></div>
     <div>
       <h1>Sign in</h1>
-      <p>Use your homelab password.</p>
+      <p id="hint">Use your homelab password.</p>
     </div>
     <div class="banner bad" id="err" hidden role="alert">
       <svg class="icon"><use href="DS/glyphs/icons.svg#alert"/></svg><span id="err-text"></span>
+    </div>
+    <div class="login-sso" id="sso" hidden>
+      <a class="btn btn-primary" id="sso-go" href="#">
+        <svg class="icon"><use href="DS/glyphs/icons.svg#key"/></svg>Sign in with passkey
+      </a>
+      <button class="btn btn-ghost" id="use-pw" type="button">Use homelab password</button>
     </div>
     <form id="f" autocomplete="on">
       <input type="text" name="username" value="warren" autocomplete="username" hidden>
@@ -65,6 +75,22 @@
   function next() {
     var n = new URLSearchParams(location.search).get('next') || '/';
     return (n.charAt(0) === '/' && n.charAt(1) !== '/' && n.charAt(1) !== '\\') ? n : '/';
+  }
+  var sso = 'SSO_URL', q = new URLSearchParams(location.search), why = q.get('sso');
+  if (sso.charAt(0) === '/') {
+    var to = sso + '?next=' + encodeURIComponent(next());
+    if (!why && !q.has('local')) { location.replace(to); return; }
+    document.getElementById('sso-go').href = to;
+    if (why === 'down') show("Single sign-on isn't answering. Use your homelab password for now.");
+    else {
+      document.getElementById('sso').hidden = false; f.hidden = true;
+      document.getElementById('hint').textContent = 'Use your passkey, same as the rest of the homelab.';
+      if (why) show(why === 'denied' ? "That account isn't allowed in here." : "Single sign-on didn't finish. Try again.");
+      document.getElementById('use-pw').addEventListener('click', function () {
+        document.getElementById('sso').hidden = true; f.hidden = false; err.hidden = true;
+        document.getElementById('hint').textContent = 'Use your homelab password.'; document.getElementById('pw').focus();
+      });
+    }
   }
   f.addEventListener('submit', function (e) {
     e.preventDefault(); err.hidden = true; go.disabled = true;
