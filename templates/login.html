@@ -6,6 +6,7 @@
      SSO_URL: the app's single sign-on address (/api/auth/sso, see server/ds-sso.cjs). With it, the page goes straight to
      Authentik and the password is the fallback (?local=1, after signing out, or when Authentik is down). For an app
      without single sign-on, make it empty.
+     PW_LABEL: "homelab password", or "Offsite password" for an app that still has its own.
      Shared homelab password: Storage Box Secrets/homelab-app-login.txt. -->
 <html lang="en-GB" data-category="CATEGORY" data-app="APP_ID">
 <head>
@@ -39,7 +40,7 @@
     <div class="brand"><img src="DS/brand/icon.svg" alt="" width="30" height="30" class="brand-mark"><span>APP_NAME</span></div>
     <div>
       <h1>Sign in</h1>
-      <p id="hint">Use your homelab password.</p>
+      <p id="hint">Use your PW_LABEL.</p>
     </div>
     <div class="banner bad" id="err" hidden role="alert">
       <svg class="icon"><use href="DS/glyphs/icons.svg#alert"/></svg><span id="err-text"></span>
@@ -48,7 +49,7 @@
       <a class="btn btn-primary" id="sso-go" href="#">
         <svg class="icon"><use href="DS/glyphs/icons.svg#key"/></svg>Sign in with passkey
       </a>
-      <button class="btn btn-ghost" id="use-pw" type="button">Use homelab password</button>
+      <button class="btn btn-ghost" id="use-pw" type="button">Use PW_LABEL instead</button>
     </div>
     <form id="f" autocomplete="on">
       <input type="text" name="username" value="warren" autocomplete="username" hidden>
@@ -79,16 +80,21 @@
   var sso = 'SSO_URL', q = new URLSearchParams(location.search), why = q.get('sso');
   if (sso.charAt(0) === '/') {
     var to = sso + '?next=' + encodeURIComponent(next());
-    if (!why && !q.has('local')) { location.replace(to); return; }
+    if (!why && !q.has('local')) {
+      var last = 0;  // straight back here within 15 seconds = something's wrong, so stop and ask instead of looping
+      try { last = +sessionStorage.getItem('ds-sso') || 0; sessionStorage.setItem('ds-sso', Date.now()); } catch (e) {}
+      if (Date.now() - last > 15000) { location.replace(to); return; }
+      why = 'failed';
+    }
     document.getElementById('sso-go').href = to;
-    if (why === 'down') show("Single sign-on isn't answering. Use your homelab password for now.");
+    if (why === 'down') show("Single sign-on isn't answering. Use your PW_LABEL for now.");
     else {
       document.getElementById('sso').hidden = false; f.hidden = true;
       document.getElementById('hint').textContent = 'Use your passkey, same as the rest of the homelab.';
       if (why) show(why === 'denied' ? "That account isn't allowed in here." : "Single sign-on didn't finish. Try again.");
       document.getElementById('use-pw').addEventListener('click', function () {
         document.getElementById('sso').hidden = true; f.hidden = false; err.hidden = true;
-        document.getElementById('hint').textContent = 'Use your homelab password.'; document.getElementById('pw').focus();
+        document.getElementById('hint').textContent = 'Use your PW_LABEL.'; document.getElementById('pw').focus();
       });
     }
   }

@@ -1,9 +1,10 @@
 /* Single sign-on (Authentik) for a homelab Express app. Sits next to the app's own password login, which stays as the
    fallback. Uses a public client with PKCE, so there's no secret to store in the app.
 
-     require('./ds-sso.cjs')({ app, clientId: 'warrdash', origin: 'http://192.168.1.100:3000',
+     require('./ds-sso.cjs')({ app, clientId: 'warrdash', origins: ['http://192.168.1.100:3000'],
        loginPage: '/login.html', signIn: (req, res) => { ...set the app's session cookie... } });
 
+   origins: every address the app is opened at; the one matching the Host header is used, else the first.
    Mount it where signed-out visitors can reach it. Adds:
      GET /api/auth/sso?next=/path     off to Authentik (back to the password page if Authentik is down)
      GET /api/auth/sso/callback       checks the answer, calls signIn, goes to next
@@ -11,9 +12,10 @@
 'use strict';
 const crypto = require('crypto');
 
-module.exports = function sso({ app, clientId, origin, signIn, loginPage = '/login.html', base = '/api/auth/sso',
+module.exports = function sso({ app, clientId, origin, origins = [origin], signIn, loginPage = '/login.html', base = '/api/auth/sso',
   issuer = 'https://auth.wbooth.co.uk', group = 'homelab-admins' }) {
-  const COOKIE = 'ds_sso', redirectUri = origin + base + '/callback', O = issuer + '/application/o';
+  const COOKIE = 'ds_sso', O = issuer + '/application/o';
+  const redirectUri = req => (origins.find(o => new URL(o).host === req.headers.host) || origins[0]) + base + '/callback';
   const b64 = b => b.toString('base64url');
   const safeNext = n => (typeof n === 'string' && /^\/(?![/\\])/.test(n) && !/[\r\n]/.test(n) ? n : '/');
   const ask = (url, opts = {}) => fetch(url, { ...opts, signal: AbortSignal.timeout(6000) });
@@ -31,7 +33,7 @@ module.exports = function sso({ app, clientId, origin, signIn, loginPage = '/log
     const jar = b64(Buffer.from(JSON.stringify({ state, verifier, next })));
     res.setHeader('Set-Cookie', `${COOKIE}=${jar}; Path=${base}; Max-Age=600; HttpOnly; SameSite=Lax`);
     res.redirect(302, `${O}/authorize/?` + new URLSearchParams({ response_type: 'code', client_id: clientId,
-      redirect_uri: redirectUri, scope: 'openid email profile', state, code_challenge_method: 'S256',
+      redirect_uri: redirectUri(req), scope: 'openid email profile', state, code_challenge_method: 'S256',
       code_challenge: b64(crypto.createHash('sha256').update(verifier).digest()) }));
   });
 
@@ -44,7 +46,7 @@ module.exports = function sso({ app, clientId, origin, signIn, loginPage = '/log
     if (!saved.state || typeof code !== 'string' || state !== saved.state) { res.setHeader('Set-Cookie', clear); return back(res, 'failed', next); }
     try {
       const t = await ask(`${O}/token/`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: redirectUri, client_id: clientId, code_verifier: saved.verifier }) });
+        body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: redirectUri(req), client_id: clientId, code_verifier: saved.verifier }) });
       if (!t.ok) throw new Error('token ' + t.status);
       const u = await ask(`${O}/userinfo/`, { headers: { Authorization: 'Bearer ' + (await t.json()).access_token } });
       if (!u.ok) throw new Error('userinfo ' + u.status);
