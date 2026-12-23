@@ -283,7 +283,7 @@
       "name": "PC stats",
       "category": "monitoring",
       "icon": "cpu",
-      "url": "http://192.168.1.123:8123/local/pcstats.html"
+      "url": "http://192.168.1.144/d/fire/pcstats.html"
     },
     {
       "id": "n8n",
