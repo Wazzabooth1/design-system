@@ -75,27 +75,12 @@
       "lan": "192.168.1.142"
     },
     {
-      "id": "bookhound",
-      "name": "BookHound",
-      "category": "media",
-      "icon": "headphones",
-      "url": "http://192.168.1.117:3500",
-      "api": "http://192.168.1.117:3500"
-    },
-    {
       "id": "audiobookshelf",
       "name": "Audiobookshelf",
       "category": "media",
       "icon": "book",
       "url": "https://books.wbooth.co.uk/audiobookshelf",
       "lan": "192.168.1.117"
-    },
-    {
-      "id": "encore",
-      "name": "Encore",
-      "category": "media",
-      "icon": "music",
-      "url": "http://192.168.1.139:3346"
     },
     {
       "id": "tubeyard",
