@@ -311,13 +311,6 @@
       "api": "http://192.168.1.124:8420"
     },
     {
-      "id": "shoppinglist",
-      "name": "Shopping List",
-      "category": "tools",
-      "icon": "cart",
-      "url": "http://192.168.1.101:3000"
-    },
-    {
       "id": "pufferpanel",
       "name": "PufferPanel",
       "category": "tools",
