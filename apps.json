@@ -303,6 +303,15 @@
       "api": "http://192.168.1.115"
     },
     {
+      "id": "files",
+      "name": "Files",
+      "category": "tools",
+      "icon": "folder",
+      "url": "https://files.wbooth.co.uk",
+      "lan": "192.168.1.120",
+      "api": "http://192.168.1.120:8480"
+    },
+    {
       "id": "winelist",
       "name": "Wine Tracker",
       "category": "tools",
