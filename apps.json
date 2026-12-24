@@ -152,14 +152,16 @@
       "name": "Proxmox",
       "category": "network",
       "icon": "server",
-      "url": "https://proxmox.wbooth.co.uk", "lan": "192.168.1.66"
+      "url": "https://proxmox.wbooth.co.uk",
+      "lan": "192.168.1.66"
     },
     {
       "id": "unraid",
       "name": "Tower",
       "category": "network",
       "icon": "disk",
-      "url": "https://tower.wbooth.co.uk", "lan": "192.168.1.99"
+      "url": "https://tower.wbooth.co.uk",
+      "lan": "192.168.1.99"
     },
     {
       "id": "unifi",
@@ -197,7 +199,8 @@
       "name": "WUD",
       "category": "network",
       "icon": "refresh",
-      "url": "https://wud.wbooth.co.uk", "lan": "192.168.1.136"
+      "url": "https://wud.wbooth.co.uk",
+      "lan": "192.168.1.136"
     },
     {
       "id": "portainer",
@@ -349,6 +352,15 @@
       "icon": "disk",
       "url": "http://192.168.1.112",
       "api": "http://192.168.1.112"
+    },
+    {
+      "id": "adguard-kids-2",
+      "name": "Adguard kids 2",
+      "category": "tools",
+      "icon": "grid",
+      "url": "http://192.168.1.149",
+      "auto": true,
+      "added": "2026-12-24"
     }
   ]
 }
