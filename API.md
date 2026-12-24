@@ -73,8 +73,8 @@ Kept live on Switchboard → Connections, which also says what each link is for.
 | Offsite | Switchboard | Job lock | full |
 | Proxmox host (`sb-lock`) | Switchboard | Job lock | full |
 | Proxmox manager | Switchboard | Tower and guest health | full |
-| Home lab voice (Skynet) | Media finder | Questions and requests by voice | full |
-| Home Assistant | Home lab voice | House events to announce | full |
+| Skynet | Media finder | Questions and requests by voice | full |
+| Home Assistant | Skynet | House events to announce | full |
 | Home Assistant | Media finder | Notification buttons (key fenced to those two routes) | full |
 | Home Assistant | Wall Player | Panel remote volume | full |
 

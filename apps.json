@@ -265,20 +265,6 @@
       "api": "http://192.168.1.144"
     },
     {
-      "id": "grafana",
-      "name": "Grafana",
-      "category": "monitoring",
-      "icon": "activity",
-      "url": "http://192.168.1.120:3000"
-    },
-    {
-      "id": "speedtest",
-      "name": "SpeedTest",
-      "category": "monitoring",
-      "icon": "activity",
-      "url": "http://192.168.1.115"
-    },
-    {
       "id": "pcstats",
       "name": "PC stats",
       "category": "monitoring",
@@ -295,15 +281,15 @@
     {
       "id": "warrdash",
       "name": "WarrDash",
-      "category": "network",
+      "category": "home",
       "icon": "home",
       "url": "http://192.168.1.100:3000",
       "api": "http://192.168.1.100:3000"
     },
     {
       "id": "homelabvoice",
-      "name": "Home lab voice",
-      "category": "network",
+      "name": "Skynet",
+      "category": "home",
       "icon": "mic",
       "url": "http://192.168.1.106",
       "api": "http://192.168.1.106"
@@ -311,7 +297,7 @@
     {
       "id": "speedcheck",
       "name": "Speedcheck",
-      "category": "network",
+      "category": "monitoring",
       "icon": "activity",
       "url": "http://192.168.1.115/",
       "api": "http://192.168.1.115"

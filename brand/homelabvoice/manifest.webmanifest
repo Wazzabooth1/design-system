@@ -1,6 +1,6 @@
 {
-  "name": "Home lab voice",
-  "short_name": "Home lab voi",
+  "name": "Skynet",
+  "short_name": "Skynet",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
