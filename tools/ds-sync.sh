@@ -85,6 +85,10 @@ sync_one() {  # dest category app
   local dest="$1" cat="$2" app="${3:-}"
   mkdir -p "$dest/ds"
   for d in css js glyphs fonts; do rm -rf "$dest/ds/$d"; cp -r "$CACHE/$d" "$dest/ds/$d"; done
+  # the tablet version (css/tablet*.css, for the old iPad): worked out from the tokens just copied
+  if command -v python3 >/dev/null && [ -f "$CACHE/tools/make-tablet.py" ]; then
+    python3 "$CACHE/tools/make-tablet.py" "$dest/ds/css" || echo "  couldn't build the tablet stylesheet for $dest"
+  fi
   cp "$CACHE/apps.json" "$dest/ds/apps.json"
   rm -rf "$dest/ds/brand"
   if [ -n "$app" ] && [ -d "$CACHE/brand/$app" ]; then cp -r "$CACHE/brand/$app" "$dest/ds/brand"; fi
