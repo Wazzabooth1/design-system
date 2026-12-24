@@ -20,6 +20,8 @@ The shared look and feel for Warren's self-hosted apps. Every new app follows th
 |---|---|
 | `css/tokens.css` | Colours, type, spacing, radii, chart colours, the self-hosted Inter font. Category, theme and mode switching. |
 | `css/components.css` | Base styles, the app shell, every component, the app switcher, wall/TV mode and control tiles. |
+| `css/tablet-components.css` | The components again, in plain CSS for old browsers. Edit this one; `tablet.css` is built from it. |
+| `tools/make-tablet.py` | Builds `ds/css/tablet-tokens.css` and `ds/css/tablet.css` in each app on every sync (see section 9). |
 | `js/ds.js` | Theme (`dsTheme`), mode (`dsMode`), toasts (`dsToast`), icons (`dsIcon`), the app switcher. No dependencies. |
 | `js/chart-palette.js` | `dsChart()`: chart colours read live from the tokens, for any charting library. |
 | `glyphs/icons.svg` | All glyphs as one sprite. |
@@ -130,6 +132,10 @@ Every app shows its version in small text at the bottom of the sidebar (bottom o
 ## 9. Wall and TV mode
 
 `<html data-mode="wall">` for touch panels (iPad frame, magic mirror) and `data-mode="tv"` for across-the-room screens (the LG TV dashboard). Or open any app with `?mode=wall` / `?mode=tv` (remembered on that device; `?mode=normal` clears it). Modes scale the whole type and spacing scale, hide the sidebar and bottom nav, grow buttons to 56px and give TV a heavy focus ring for the remote. Use `.tile-grid` + `button.tile[aria-pressed]` for big square controls (lights, scenes, appliances).
+
+### Old tablets
+
+The iPad 4 can't read `color-mix()`, `min()` or variable fonts, so it gets its own build: link `/ds/css/tablet.css` (tokens and components) or `/ds/css/tablet-tokens.css` (tokens only) instead of the normal two. Both are worked out from `tokens.css` on every sync: dark theme, wall mode, plain values, plus `--ok-soft`/`--ok-line` (and info, warn, bad), `--veil` and `--surface-veil`. Wall mode has its own text sizes, spacing and radii, so the tablet build scales them by however far the Design studio has moved the normal ones. If wall mode's or the normal default sizes are redrawn, update `BASE` in `make-tablet.py`.
 
 ## 10. Charts
 
