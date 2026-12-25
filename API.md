@@ -76,6 +76,7 @@ Kept live on Switchboard → Connections, which also says what each link is for.
 | Skynet | Media finder | Questions and requests by voice | full |
 | Home Assistant | Skynet | House events to announce | full |
 | Home Assistant | Media finder | Notification buttons (key fenced to those two routes) | full |
+| Home Assistant | Roadbook | All work / All personal buttons on the evening alert (key fenced to `/api/sort/answer`) | full |
 | Home Assistant | Wall Player | Panel remote volume | full |
 
 Not app-to-app calls, so no key: pages a wall screen or tablet loads, links a browser opens, and Skynet's homelab data, which the Proxmox host writes straight into its container so Skynet never holds a Switchboard key.
