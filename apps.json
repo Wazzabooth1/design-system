@@ -309,6 +309,15 @@
       "api": "http://192.168.1.130:8500"
     },
     {
+      "id": "squawk",
+      "name": "Squawk",
+      "category": "tools",
+      "icon": "mic",
+      "url": "https://squawk.wbooth.co.uk",
+      "lan": "192.168.1.132",
+      "api": "http://192.168.1.132:8510"
+    },
+    {
       "id": "paperdrawer",
       "name": "Paper drawer",
       "category": "tools",
