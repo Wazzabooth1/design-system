@@ -300,6 +300,14 @@
       "api": "http://192.168.1.120:8480"
     },
     {
+      "id": "paperdrawer",
+      "name": "Paper drawer",
+      "category": "tools",
+      "icon": "wallet",
+      "url": "http://192.168.1.128:8490",
+      "api": "http://192.168.1.128:8490"
+    },
+    {
       "id": "winelist",
       "name": "Wine Tracker",
       "category": "tools",
