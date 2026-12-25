@@ -76,6 +76,8 @@ Kept live on Switchboard → Connections, which also says what each link is for.
 | Skynet | Media finder | Questions and requests by voice | full |
 | Home Assistant | Skynet | House events to announce | full |
 | Home Assistant | Media finder | Notification buttons (key fenced to those two routes) | full |
+| Roadbook | Paper drawer | Receipts in the Friday email (key fenced to `/api/claim-feed`) | read |
+| Skynet | Paper drawer | "When's my MOT due?", titles and dates only (key fenced to `/api/ask`) | read |
 | Home Assistant | Roadbook | All work / All personal buttons on the evening alert (key fenced to `/api/sort/answer`) | full |
 | Home Assistant | Wall Player | Panel remote volume | full |
 
