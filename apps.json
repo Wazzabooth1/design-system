@@ -300,6 +300,15 @@
       "api": "http://192.168.1.120:8480"
     },
     {
+      "id": "helpdesk",
+      "name": "Helpdesk",
+      "category": "tools",
+      "icon": "headphones",
+      "url": "https://help.wbooth.co.uk",
+      "lan": "192.168.1.130",
+      "api": "http://192.168.1.130:8500"
+    },
+    {
       "id": "paperdrawer",
       "name": "Paper drawer",
       "category": "tools",
