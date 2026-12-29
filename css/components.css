@@ -456,7 +456,9 @@ code, .mono { font-family: var(--mono); font-size: 0.9em; }
 .setting-text p { margin: 2px 0 0; font-size: var(--fs-xs); color: var(--muted); overflow-wrap: anywhere; }
 .setting > .btn, .setting > .badge, .setting > .row { flex: none; }
 .setting > .input, .setting > .select { flex: none; width: 240px; }
-.setting > .input[type="number"], .setting > .input[type="time"] { width: 120px; }
+.setting > .input[type="number"], .setting > .input[type="time"] { width: 136px; }
+.banner + [data-ds-settings] { margin-top: var(--s4); }
+[data-ds-settings] > section > div:empty:not([class]) { display: none; }   /* boxes still waiting for their content */
 [data-narrow] .setting:has(> .select, > .input:not([type="number"], [type="time"]), > .row) > .setting-text { flex-basis: 100%; }
 [data-narrow] .setting > .select, [data-narrow] .setting > .input:not([type="number"], [type="time"]) { width: 100%; }
 /* A form's own buttons, and a plain grid for its boxes */
