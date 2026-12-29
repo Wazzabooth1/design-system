@@ -53,6 +53,11 @@ code, .mono { font-family: var(--mono); font-size: 0.9em; }
 }
 .topbar .spacer { flex: 1; }
 .topbar h1 { margin: 0; font-size: var(--fs-md); font-weight: 700; letter-spacing: normal; line-height: inherit; white-space: nowrap; }  /* same as a <strong> title */
+/* Short of room (phones): the title shortens with "…", then a long app button; the switcher and light/dark never squash. */
+.topbar > strong, .topbar > h1 { min-width: 3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex-shrink: 100; }
+.topbar > .btn:not(.btn-icon) { min-width: 0; overflow: hidden; }
+.topbar > .btn-icon, .topbar > .badge, .topbar > [data-ds-switcher] { flex-shrink: 0; }
+@media (max-width: 760px) { .topbar { gap: var(--s2); } }
 /* The right-hand end is the same in every app: the app's own buttons, the switcher, light/dark, (phones) Settings. */
 :root:not([data-layout-switcher="top-left"]) .topbar > [data-ds-switcher] { order: 90; }
 .topbar > [data-ds-theme-toggle], .topbar > [aria-label="Switch theme"], .topbar > [onclick*="dsTheme"] { order: 91; }
