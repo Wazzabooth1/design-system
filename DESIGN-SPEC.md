@@ -136,12 +136,12 @@ Every app's Settings is the same page: an index of sections on the left, one sec
       </div>
     </div>
   </section>
-  <section data-section="api"><div data-ds-api></div></section>
   <section data-section="account">…</section>
+  <section data-section="api"><div data-ds-api></div></section>
 </div>
 ```
 
-- **Order:** what the app is for first, most-changed at the top; then `alerts`, `connections`, `ai`, `people`; then always `api`, then `account` last. Those six names bring their own title, icon and line. Don't rename them.
+- **Order:** what the app is for first, most-changed at the top; then `alerts`, `connections`, `ai`, `people`; then always `account`, then `api` last. Those six names bring their own title, icon and line. Don't rename them.
 - **Three to eight sections.** Fewer than five settings between two sections means they are one section.
 - **One row per setting** (`.setting` in a `.setting-list`): name on the left, control on the right. A switch for on/off, never a select with On and Off.
 - **Saving:** switches, selects and single boxes save as soon as they change and say Saved in a toast. Things that only make sense together (a mailbox and its password, a new key) are a form in a `.card` with one button that says what it does. Never both for the same setting, and never two Save buttons that save the same thing.
@@ -150,6 +150,7 @@ Every app's Settings is the same page: an index of sections on the left, one sec
 - **Account** has the password (if the app has its own), signed-in devices and Sign out. Sign out isn't in the page header.
 - Link into a section with `data-section-go="ai"`, `dsSettings.open('ai')` or `?section=ai`.
 - Content that arrives later goes in a box inside the section, so the section itself is never redrawn.
+- The app's side panel hides while Settings is open, so sections get the full width.
 
 ## 7. Icons
 
@@ -247,7 +248,7 @@ This applies to **any** UI change, including adding one thing to an existing pag
 - [ ] Live activity (queues, now playing) is in the side panel, with a `.narrow-only` fallback under 1200px
 - [ ] Empty, loading and error states all exist
 - [ ] Words are UK English, sentence case, and say what happened
-- [ ] Settings follows section 6a: index, one row per setting, saves on change, API then Account last
+- [ ] Settings follows section 6a: index, one row per setting, saves on change, Account then API last
 - [ ] Login required (section 13a); display-only pages are the only open ones
 - [ ] Calls to other apps go through saved connections, and `ds-lint` shows no `api-bypass`
 - [ ] App-to-app API wired in (API.md): `/api/ds/info` answers a key, Settings has the `data-ds-api` section, `api` address in `apps.json`

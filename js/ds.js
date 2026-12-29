@@ -290,7 +290,7 @@
     account: ['Account', 'user', 'Password and signing out'],
     api: ['API', 'key', 'Let your other apps talk to this one']
   };
-  var NARROW = 640, cur = null, store = 'ds-section:' + (document.documentElement.getAttribute('data-app') || '');
+  var NARROW = 700, cur = null, store = 'ds-section:' + (document.documentElement.getAttribute('data-app') || '');
   try { cur = new URLSearchParams(location.search).get('section') || sessionStorage.getItem(store); } catch (e) {}
   var asked = false;   // someone chose a section on purpose: on a phone, only then is one opened
   try { asked = !!new URLSearchParams(location.search).get('section'); } catch (e) {}
@@ -308,6 +308,7 @@
     var all = sections(box).filter(function (s) { return !s.hidden; }), ui = box.__dsSet;
     if (!all.length) return;
     var open = all.filter(function (s) { return s.getAttribute('data-section') === cur; })[0];
+    put(document.documentElement, 'data-in-settings', [].some.call(document.querySelectorAll('[data-ds-settings]'), function (b) { return b.clientWidth > 0; }));
     put(box, 'data-narrow', box.clientWidth > 0 && box.clientWidth < NARROW);
     put(box, 'data-open', !!(open && asked));
     open = open || all[0];

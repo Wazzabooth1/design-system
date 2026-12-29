@@ -107,6 +107,7 @@ code, .mono { font-family: var(--mono); font-size: 0.9em; }
 }
 .side-panel .card { background: var(--surface-2); }
 @media (max-width: 1199px) { .side-panel { display: none; } }
+:root[data-in-settings] .workspace > .side-panel { display: none; }   /* Settings has its own index, so it gets the room */
 @media (min-width: 1200px) { .narrow-only { display: none !important; } }
 :root[data-mode] .side-panel { display: none; }
 :root[data-mode] .narrow-only { display: revert; }
@@ -415,7 +416,7 @@ code, .mono { font-family: var(--mono); font-size: 0.9em; }
 /* ---------- Settings page (ds.js builds the index; spec 6a) ----------
    <div data-ds-settings> holds one <section data-section="alerts"> per topic. Wide: the index sits on the left and one
    section shows at a time. Narrow (phones, dialogs, beside a side panel): the index is the page, and a tap opens a section. */
-[data-ds-settings] { display: grid; grid-template-columns: 208px minmax(0, 960px); grid-template-rows: auto 1fr; column-gap: var(--s6); align-items: start; scroll-margin-top: calc(var(--topbar-h) + var(--s4)); }
+[data-ds-settings] { display: grid; grid-template-columns: 224px minmax(0, 960px); grid-template-rows: auto 1fr; column-gap: var(--s6); align-items: start; scroll-margin-top: calc(var(--topbar-h) + var(--s4)); }
 [data-ds-settings] > section { display: none; grid-column: 2; grid-row: 2; min-width: 0; flex-direction: column; gap: var(--s4); }
 [data-ds-settings] > section.is-open:not([hidden]) { display: flex; }
 [data-ds-settings] > section > * { margin-block: 0; }
@@ -446,21 +447,38 @@ code, .mono { font-family: var(--mono); font-size: 0.9em; }
 
 /* One row per setting: what it is on the left, its control on the right. Rows sit in a .setting-list. */
 .setting-list { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); }
-.setting { display: flex; align-items: center; gap: var(--s3) var(--s4); min-height: 60px; padding: var(--s3) var(--s4); border-bottom: 1px solid var(--border); }
+.setting { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); min-height: 60px; padding: var(--s3) var(--s4); border-bottom: 1px solid var(--border); }
 .setting:last-child { border-bottom: 0; }
-.setting-text { flex: 1; min-width: 0; }
+.setting-text { flex: 1 1 200px; min-width: 0; }    /* short of room, the control drops underneath */
+[data-narrow] .setting-text { flex-basis: 110px; }
+[data-narrow] > section .card-header { flex-wrap: wrap; }
 .setting-text label, .setting-text strong { display: block; font-size: var(--fs-sm); font-weight: 500; }
 .setting-text p { margin: 2px 0 0; font-size: var(--fs-xs); color: var(--muted); overflow-wrap: anywhere; }
 .setting > .btn, .setting > .badge, .setting > .row { flex: none; }
 .setting > .input, .setting > .select { flex: none; width: 240px; }
 .setting > .input[type="number"], .setting > .input[type="time"] { width: 120px; }
-[data-narrow] .setting:has(> .select, > .input:not([type="number"], [type="time"]), > .row) { flex-wrap: wrap; }
 [data-narrow] .setting:has(> .select, > .input:not([type="number"], [type="time"]), > .row) > .setting-text { flex-basis: 100%; }
 [data-narrow] .setting > .select, [data-narrow] .setting > .input:not([type="number"], [type="time"]) { width: 100%; }
 /* A form's own buttons, and a plain grid for its boxes */
 .setting-fields { display: grid; gap: var(--s4); grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); align-items: start; }
 .setting-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
 .setting-title { margin: var(--s2) 0 calc(var(--s2) * -1); font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
+/* Long how-to and rarely used forms: closed until wanted. <details class="card"><summary>Add a key</summary>…</details> */
+[data-ds-settings] details > summary { cursor: pointer; font-size: var(--fs-sm); font-weight: 500; }
+[data-ds-settings] details[open] > summary { margin-bottom: var(--s4); }
+[data-ds-settings] summary:has(> .setting-text) { display: flex; align-items: center; gap: var(--s3); list-style: none; }   /* a row that opens: name, badge, chevron */
+[data-ds-settings] summary::-webkit-details-marker { color: var(--muted); }
+[data-ds-settings] summary:has(> .setting-text)::-webkit-details-marker { display: none; }
+[data-ds-settings] details[open] > summary > .icon:last-child { transform: rotate(180deg); }
+[data-ds-settings] .setting-text > span { display: block; font-size: var(--fs-xs); font-weight: 400; color: var(--muted); }
+[data-ds-settings] details.card:not([open]) { padding-block: var(--s4); }
+[data-ds-settings] details > p { font-size: var(--fs-sm); color: var(--muted); }
+[data-ds-settings] details > :last-child { margin-bottom: 0; }
+[data-ds-settings] a.list-item { color: var(--text); }
+[data-ds-settings] a.list-item:hover { background: var(--surface-2); text-decoration: none; }
+[data-ds-settings] .list-item .title, [data-ds-settings] .list-item .sub { white-space: normal; overflow-wrap: anywhere; }
+[data-narrow] > section .list-item { flex-wrap: wrap; }
+[data-narrow] > section .list-item .grow { flex: 1 1 65%; }
 .setting-note { margin: 0; font-size: var(--fs-xs); color: var(--muted); }
 
 /* ---------- API settings section (js/ds-api.js) ---------- */
@@ -482,8 +500,7 @@ code, .mono { font-family: var(--mono); font-size: 0.9em; }
 .ds-api [data-slot] > .banner { margin-bottom: var(--s3); }
 .ds-api-token, .ds-api-code, .ds-api-eps code { font-family: var(--mono); font-size: var(--fs-xs); }
 .ds-api-token { padding: 6px 10px; border-radius: var(--r-sm, 6px); background: var(--bg); border: 1px solid var(--border); overflow-wrap: anywhere; user-select: all; }
-.ds-api-ref summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: var(--s2); }
-.ds-api-ref summary::-webkit-details-marker { display: none; }
+.ds-api-ref summary { cursor: pointer; }
 .ds-api-ref[open] summary { margin-bottom: var(--s3); }
 .ds-api-code { margin: var(--s3) 0; padding: var(--s3); border-radius: var(--r); background: var(--bg); border: 1px solid var(--border); overflow-x: auto; white-space: pre; }
 .ds-api-eps { display: flex; flex-direction: column; gap: 4px; max-height: 260px; overflow: auto; }
