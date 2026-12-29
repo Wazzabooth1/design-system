@@ -79,13 +79,21 @@ def defined_classes(css: str) -> set[str]:
     return set(re.findall(r"\.(-?[_a-zA-Z][\w-]*)", re.sub(r"\{[^{}]*\}", "{}", css)))
 
 
+def hook_classes(text: str) -> set[str]:
+    """Classes a script looks elements up by (querySelector('.x'), closest, matches): hooks, so they need no CSS."""
+    out: set[str] = set()
+    for m in re.finditer(r"""(?:querySelector(?:All)?|closest|matches|\bq|\$\$?)\(\s*(["'`])(.*?)\1""", text):
+        out |= set(re.findall(r"\.(-?[_a-zA-Z][\w-]*)", m.group(2)))
+    return out
+
+
 def used_classes(text: str):
     """Static class names in markup: class="a b", className = "a b", classList.add('a'). Skips ${...} parts."""
     for m in re.finditer(r"""class(?:Name)?\s*=\s*(\\?["'`])(.*?)\1""", text, re.S):
         raw = re.sub(r"\$\{(?:[^{}]|\{[^{}]*\})*\}", " ", m.group(2))
         raw = re.sub(r"\"\s*\+.*?\+\s*\"", " ", raw)
         raw = re.sub(r"'\s*\+.*?\+\s*'", " ", raw)
-        if m.group(1).endswith("'") and "+" in raw:
+        if re.search(r"'\s*\+", raw):          # class="chip' + (a < b ? " warn" : "") + '": the rest is script
             raw = re.split(r"'\s*\+", raw)[0]
         for c in raw.split():
             if re.fullmatch(r"-?[_a-zA-Z][\w-]*", c):
@@ -161,6 +169,7 @@ def lint_app(root: Path, only: list[Path] | None = None) -> list[dict]:
     app_css = "".join(t for p, t in texts.items() if p.suffix == ".css")
     app_css += "".join("".join(b for b, _ in css_blocks(t, str(p))) for p, t in texts.items() if p.suffix != ".css")
     known = defined_classes(ds_css) | defined_classes(app_css)
+    known |= {c for p, t in texts.items() if p.suffix != ".css" for c in hook_classes(t)}
     out: list[dict] = []
 
     def add(p, line, rule, level, msg, snip=""):
@@ -198,7 +207,9 @@ def lint_app(root: Path, only: list[Path] | None = None) -> list[dict]:
                     v = re.sub(r"var\([^()]*(\([^()]*\))?[^()]*\)", "VAR", val)
                     if not fallback and (re.search(r"#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(", v) or (re.search(NAMED, v) and prop not in ("content", "font-family"))):
                         add(p, line, "colour", "error", f"hard-coded colour in {prop}: use a token", f"{sel} {{ {decl.strip()} }}")
-                    if prop == "font-size" and not fallback and not re.fullmatch(r"(VAR|inherit|100%|1em|smaller)", v.strip()) and not ("VAR" in v and not re.search(r"\d(px|rem|pt)\b", v)):
+                    # worked out by the script (fit to the tile), or relative to the parent's size: nothing is hard-coded
+                    worked_out = re.match(r"""\s*['"`]\s*\+|\s*\$\{""", val) or re.fullmatch(r"[\d.]+(em|%)", val)
+                    if prop == "font-size" and not fallback and not worked_out and not re.fullmatch(r"(VAR|inherit|100%|1em|smaller)", v.strip()) and not ("VAR" in v and not re.search(r"\d(px|rem|pt)\b", v)):
                         add(p, line, "font-size", "error", "font size not from var(--fs-*)", f"{sel} {{ {decl.strip()} }}")
                     if prop == "font-family" and not fallback and "var(--font)" not in val and "var(--mono)" not in val and val.strip() != "inherit":
                         add(p, line, "font", "error", "use var(--font) or var(--mono)", f"{sel} {{ {decl.strip()} }}")
