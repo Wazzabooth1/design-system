@@ -221,7 +221,7 @@
   function draftBar() {
     if (!draft || document.querySelector('.ds-draft-bar')) return;
     var b = document.createElement('div'); b.className = 'ds-draft-bar'; b.setAttribute('role', 'status');
-    b.innerHTML = '<span>Trying a design draft, only in this tab</span><button class="btn btn-sm" type="button">Stop</button>';
+    b.innerHTML = '<span>Design draft preview, in this tab only</span><button class="btn btn-sm" type="button">Stop</button>';
     b.lastChild.addEventListener('click', function () { try { sessionStorage.removeItem('ds-draft'); } catch (e) {} location.reload(); });
     document.body.appendChild(b);
   }

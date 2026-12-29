@@ -130,7 +130,7 @@ class DsSso:
         # A page rather than a redirect: a SameSite=Strict session cookie isn't sent on a redirect that began at Authentik.
         to = html.escape(nxt, quote=True)
         body = (f'<!doctype html><meta charset="utf-8"><title>Signing in</title><meta http-equiv="refresh" content="0;url={to}">'
-                f'<a href="{to}">Carry on</a>').encode()
+                f'<a href="{to}">Continue</a>').encode()
         return 200, [("Content-Type", "text/html; charset=utf-8"), ("Cache-Control", "no-store"), ("Set-Cookie", self._clear),
                      ("Set-Cookie", "ds_fresh=1; Path=/; Max-Age=20; HttpOnly; SameSite=Lax"),
                      ("Set-Cookie", "ds_via=sso; Path=/; Max-Age=5184000; HttpOnly; SameSite=Lax"),

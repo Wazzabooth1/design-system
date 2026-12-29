@@ -88,11 +88,11 @@
       why = 'failed';
     }
     document.getElementById('sso-go').href = to;
-    if (why === 'down') show("Single sign-on isn't answering. Use your PW_LABEL for now.");
+    if (why === 'down') show("Single sign-on isn't responding. Use your PW_LABEL for now.");
     else {
       document.getElementById('sso').hidden = false; f.hidden = true;
       document.getElementById('hint').textContent = 'Use your passkey or your PW_LABEL.';
-      if (why) show(why === 'denied' ? "That account isn't allowed in here." : "Single sign-on didn't finish. Try again.");
+      if (why) show(why === 'denied' ? "This account doesn't have access." : "Single sign-on wasn't completed. Try again.");
       document.getElementById('use-pw').addEventListener('click', function () {
         document.getElementById('sso').hidden = true; f.hidden = false; err.hidden = true;
         document.getElementById('hint').textContent = 'Use your PW_LABEL.'; document.getElementById('pw').focus();
@@ -105,11 +105,11 @@
       body: JSON.stringify({ password: document.getElementById('pw').value }) })
       .then(function (r) {
         if (r.ok) { location.replace(next()); return; }
-        show(r.status === 429 ? 'Too many tries. Wait a minute and try again.'
-          : r.status === 401 ? "That password didn't work." : 'Sign-in failed (' + r.status + '). Try again.');
+        show(r.status === 429 ? 'Too many attempts. Wait a minute and try again.'
+          : r.status === 401 ? "Incorrect password." : 'Sign-in failed (' + r.status + '). Try again.');
         go.disabled = false; document.getElementById('pw').select();
       })
-      .catch(function () { show("Couldn't reach APP_NAME. Check you're on the home network."); go.disabled = false; });
+      .catch(function () { show("Couldn't reach APP_NAME. Check that you are on the home network."); go.disabled = false; });
   });
 })();
 </script>

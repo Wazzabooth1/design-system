@@ -49,7 +49,7 @@ module.exports = function dsApi({ app, appId, name, version, dataDir, store, isL
   const listKeys = () => { fresh(); return db.keys.map(strip); };
   function createKey({ name: n, scope = 'full', client_app = null, note = '' } = {}) { fresh();
     n = String(n || '').trim().slice(0, 80);
-    if (!n) throw new Error('Give the key a name, usually the app that will use it');
+    if (!n) throw new Error('Enter a name for the key, usually the app that will use it');
     if (!['read', 'full'].includes(scope)) throw new Error('Access must be read or full');
     const id = crypto.randomBytes(4).toString('hex');
     const token = `${PREFIX}${id}_${crypto.randomBytes(30).toString('base64url')}`;
@@ -66,7 +66,7 @@ module.exports = function dsApi({ app, appId, name, version, dataDir, store, isL
   }
   function verify(token, method = 'GET', ip = null) { fresh();
     const m = KEY_RE.exec(token || '');
-    if (!m) return [null, [401, "That isn't a valid API key"]];
+    if (!m) return [null, [401, "This isn't a valid API key"]];
     const rec = db.keys.find(k => k.id === m[1]);
     if (!rec) return [null, [401, 'API key not recognised']];
     const a = Buffer.from(rec.hash), b = Buffer.from(sha(token));
@@ -114,8 +114,8 @@ module.exports = function dsApi({ app, appId, name, version, dataDir, store, isL
   }
   async function addConnection({ app_id, url, key, name: n } = {}) { fresh();
     app_id = String(app_id || '').trim(); url = String(url || '').trim().replace(/\/+$/, ''); key = String(key || '').trim();
-    if (!app_id || !/^https?:\/\//.test(url)) throw new Error('Pick the app and give its address, e.g. http://192.168.1.140:3000');
-    if (!KEY_RE.test(key)) throw new Error("Paste the bk_ key made in the other app's Settings, API");
+    if (!app_id || !/^https?:\/\//.test(url)) throw new Error('Select the app and enter its address, such as http://192.168.1.140:3000');
+    if (!KEY_RE.test(key)) throw new Error("Enter the bk_ key created in the other app, under Settings, API");
     db.connections = db.connections.filter(c => c.app_id !== app_id);
     const rec = { id: crypto.randomBytes(4).toString('hex'), app_id, name: n || app_id, url, key, added: now(), last_ok: null, last_error: null, last_check: null, remote: null };
     db.connections.push(rec); save();

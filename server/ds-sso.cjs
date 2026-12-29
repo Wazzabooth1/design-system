@@ -72,7 +72,7 @@ module.exports = function sso({ app, clientId, origin, origins = [origin], signI
       res.append('Set-Cookie', 'ds_fresh=1; Path=/; Max-Age=20; HttpOnly; SameSite=Lax');
       // A page rather than a redirect, so the app sees the visit coming from itself.
       const to = next.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-      res.type('html').send(`<!doctype html><meta charset="utf-8"><title>Signing in</title><meta http-equiv="refresh" content="0;url=${to}"><a href="${to}">Carry on</a>`);
+      res.type('html').send(`<!doctype html><meta charset="utf-8"><title>Signing in</title><meta http-equiv="refresh" content="0;url=${to}"><a href="${to}">Continue</a>`);
     } catch (e) { console.error('sso:', e.message); res.setHeader('Set-Cookie', clear); back(res, 'failed', next); }
   });
 };

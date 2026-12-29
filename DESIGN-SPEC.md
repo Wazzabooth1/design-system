@@ -145,16 +145,18 @@ Every app's Settings is the same page: an index of sections on the left, one sec
 - **Three to eight sections.** Fewer than five settings between two sections means they are one section.
 - **One row per setting** (`.setting` in a `.setting-list`): name on the left, control on the right. A switch for on/off, never a select with On and Off.
 - **Saving:** switches, selects and single boxes save as soon as they change and say Saved in a toast. Things that only make sense together (a mailbox and its password, a new key) are a form in a `.card` with one button that says what it does. Never both for the same setting, and never two Save buttons that save the same thing.
-- **Words:** follow the settings wording rules below. Longer how-to goes in a closed `<details>`. Facts nobody can change don't belong here, unless they say whether something is working (then a badge).
+- **Words:** follow the wording rules below. Longer how-to goes in a closed `<details>`. Facts nobody can change don't belong here, unless they say whether something is working (then a badge).
 - **Needs attention:** `data-flag="Not set up"` on the section shows it in the index.
 - **Account** has the password (if the app has its own), signed-in devices and Sign out. Sign out isn't in the page header.
 - Link into a section with `data-section-go="ai"`, `dsSettings.open('ai')` or `?section=ai`.
 - Content that arrives later goes in a box inside the section, so the section itself is never redrawn.
 - The app's side panel hides while Settings is open, so sections get the full width.
 
-### Settings wording
+### Wording
 
-Settings read like a business product: neutral, precise and the same in every app. No jokes, slang, asides or chat ("pings", "kit", "goes for good", "have a look"). An app's own character (Skynet's moods, for one) belongs in what the app says, not in its settings.
+These rules cover every word an app shows: pages, dialogs, empty states, errors, toasts, phone alerts, emails and sign-in pages, not only Settings.
+
+An app reads like a business product: neutral, precise and the same in every app. No jokes, slang, asides or chat ("pings", "kit", "goes for good", "have a look"). An app doesn't speak as "I" or "me". The one exception is Skynet's spoken answers, where character is the point; its pages still follow these rules.
 
 - **Titles and labels** are short nouns or plain instructions in sentence case: "Weight increase", "Start with Windows". No questions, no full stop.
 - **Section line** (`data-sub`): a noun phrase saying what's inside, eight words at most, no full stop: "Schedule and test server".
@@ -162,6 +164,8 @@ Settings read like a business product: neutral, precise and the same in every ap
 - **Contractions** only in negatives ("can't", "isn't"). Not "it'll", "you've" or "who's".
 - **Buttons** start with a verb and name the thing when there could be doubt: "Save key", "Send test alert", "Sign out".
 - **Toasts** say what happened, no full stop when it's one phrase: "Saved", "Key removed", "Test alert sent".
+- **Empty states** name what's missing, then what fills it: "No requests yet" / "Titles requested from Search appear here."
+- **Errors** say what failed, then what to do: "Couldn't load the layout. Try again." Never "Oops", "Something went wrong" or "That didn't work".
 - **Never drop a warning** about privacy, cost or permanent deletion to make a line shorter.
 
 One word for one thing:
@@ -176,12 +180,23 @@ One word for one thing:
 | **Address** | URL, link |
 | **Not responding** | Not answering, down |
 | **Needs attention**, **Not set up** | Needs a look |
+| **Select** | Tap, click, press, pick, tick |
+| **Sign in** | Log in, login |
+| **Couldn't** (load, save, reach) | Wouldn't, can't get, didn't manage to |
+| **Approve / Decline** | Say yes, turn away, OK it |
+| **Continue**, **Resume** | Carry on |
+| **Immediately**, **Automatically** | Straight away, by itself |
+| **No results** | Nothing matches that |
 | **On / Off**, **Connected / Not connected** | Live, linked up |
 
 Lines every app shares, word for word:
 
 | Where | Words |
 |---|---|
+| Wrong sign-in | Incorrect username or password |
+| Too many sign-in attempts | Too many attempts. Wait 15 minutes. |
+| Not signed in | Sign in to continue |
+| Bad request | The request wasn't valid |
 | Account section line, no password in the app | Your sign-in on this device |
 | Sign-out row | **Signed in on this device** / Sign out if other people use this device. / Sign out |
 | Test alert row | **Test alert** / Sends a test alert to your phone. / Send test alert |
@@ -290,7 +305,7 @@ This applies to **any** UI change, including adding one thing to an existing pag
 - [ ] Empty, loading and error states all exist
 - [ ] Words are UK English, sentence case, and say what happened
 - [ ] Settings follows section 6a: index, one row per setting, saves on change, Account then API last
-- [ ] Settings wording follows the table in 6a: shared lines word for word, no slang or asides
+- [ ] All wording (pages, errors, alerts, emails, Settings) follows 6a: shared lines word for word, no slang or asides
 - [ ] Login required (section 13a); display-only pages are the only open ones
 - [ ] Calls to other apps go through saved connections, and `ds-lint` shows no `api-bypass`
 - [ ] App-to-app API wired in (API.md): `/api/ds/info` answers a key, Settings has the `data-ds-api` section, `api` address in `apps.json`

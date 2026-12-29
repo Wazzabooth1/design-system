@@ -118,7 +118,7 @@ class DsApi:
                    note: str = "") -> tuple[dict, str]:
         name = (name or "").strip()[:80]
         if not name:
-            raise ValueError("Give the key a name, usually the app that will use it")
+            raise ValueError("Enter a name for the key, usually the app that will use it")
         if scope not in ("read", "full"):
             raise ValueError("Access must be read or full")
         kid = secrets.token_hex(4)
@@ -149,7 +149,7 @@ class DsApi:
         """Returns (key record, None) if allowed, else (None, (status, message))."""
         m = _KEY_RE.match(token or "")
         if not m:
-            return None, (401, "That isn't a valid API key")
+            return None, (401, "This isn't a valid API key")
         with self._lock:
             self._fresh()
             rec = next((r for r in self._db["keys"] if r["id"] == m.group(1)), None)
@@ -192,9 +192,9 @@ class DsApi:
     def add_connection(self, app_id: str, url: str, key: str, name: str | None = None) -> dict:
         app_id, url, key = (app_id or "").strip(), (url or "").strip().rstrip("/"), (key or "").strip()
         if not app_id or not re.match(r"^https?://", url):
-            raise ValueError("Pick the app and give its address, e.g. http://192.168.1.140:3000")
+            raise ValueError("Select the app and enter its address, such as http://192.168.1.140:3000")
         if not _KEY_RE.match(key):
-            raise ValueError("Paste the bk_ key made in the other app's Settings, API")
+            raise ValueError("Enter the bk_ key created in the other app, under Settings, API")
         with self._lock:
             self._fresh()
             self._db["connections"] = [c for c in self._db["connections"] if c["app_id"] != app_id]

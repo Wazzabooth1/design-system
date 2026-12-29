@@ -94,14 +94,14 @@
           return '<div class="combo-item" role="option" id="' + list.id + i + '" data-i="' + i + '"><span class="grow">' + esc(a.name) + '</span>' +
             (able(a) ? '<span class="combo-note">No API</span>' : '') + '</div>';
         }).join('') + (shown.length ? '' : '<div class="combo-note combo-none">No matching app</div>') +
-          '<div class="combo-item combo-other" role="option" id="' + list.id + shown.length + '" data-i="' + shown.length + '"><span class="grow">Something else…</span></div>';
+          '<div class="combo-item combo-other" role="option" id="' + list.id + shown.length + '" data-i="' + shown.length + '"><span class="grow">Other…</span></div>';
         list.hidden = false; inp.setAttribute('aria-expanded', 'true');
         mark(q ? 0 : -1); if (!q) list.scrollTop = 0;
       }
       function close() { list.hidden = true; inp.setAttribute('aria-expanded', 'false'); mark(-1); }
       function pick(i) {
         var a = shown[i], typed = inp.value.trim();
-        chosen = a ? a.name : 'Something else';
+        chosen = a ? a.name : 'Other';
         val.value = a ? a.id : 'other'; inp.value = chosen; close();
         onpick(val.value, a ? '' : typed);
       }
