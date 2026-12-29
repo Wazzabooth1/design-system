@@ -49,7 +49,7 @@
               <select class="select" id="every"><option>15 minutes</option><option>Hour</option></select>
             </div>
             <div class="setting">
-              <div class="setting-text"><label for="tidy">Tidy up by itself</label><p>Finished things go after a week.</p></div>
+              <div class="setting-text"><label for="tidy">Remove finished items</label><p>Finished items are removed after a week.</p></div>
               <label class="switch"><input type="checkbox" id="tidy" checked><span></span></label>
             </div>
           </div>
@@ -60,12 +60,12 @@
             <div class="setting-fields">
               <div class="field"><label for="hook">Webhook address</label><input class="input" id="hook" autocomplete="off"></div>
             </div>
-            <div class="setting-actions"><button class="btn btn-primary" type="submit">Save</button><button class="btn" type="button">Send a test</button></div>
+            <div class="setting-actions"><button class="btn btn-primary" type="submit">Save</button><button class="btn" type="button">Send test alert</button></div>
           </form>
         </section>
-        <section data-section="account">
+        <section data-section="account" data-sub="Your sign-in on this device">
           <div class="setting-list">
-            <div class="setting"><div class="setting-text"><strong>Signed in</strong><p>On this device for 30 days.</p></div><button class="btn" type="button">Sign out</button></div>
+            <div class="setting"><div class="setting-text"><strong>Signed in on this device</strong><p>Sign out if other people use this device.</p></div><button class="btn" type="button">Sign out</button></div>
           </div>
         </section>
         <section data-section="api"><div data-ds-api></div></section>

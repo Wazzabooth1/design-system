@@ -145,12 +145,53 @@ Every app's Settings is the same page: an index of sections on the left, one sec
 - **Three to eight sections.** Fewer than five settings between two sections means they are one section.
 - **One row per setting** (`.setting` in a `.setting-list`): name on the left, control on the right. A switch for on/off, never a select with On and Off.
 - **Saving:** switches, selects and single boxes save as soon as they change and say Saved in a toast. Things that only make sense together (a mailbox and its password, a new key) are a form in a `.card` with one button that says what it does. Never both for the same setting, and never two Save buttons that save the same thing.
-- **Words:** a setting's explanation is one line. Longer how-to goes in a closed `<details>`. Facts nobody can change don't belong here, unless they say whether something is working (then a badge).
+- **Words:** follow the settings wording rules below. Longer how-to goes in a closed `<details>`. Facts nobody can change don't belong here, unless they say whether something is working (then a badge).
 - **Needs attention:** `data-flag="Not set up"` on the section shows it in the index.
 - **Account** has the password (if the app has its own), signed-in devices and Sign out. Sign out isn't in the page header.
 - Link into a section with `data-section-go="ai"`, `dsSettings.open('ai')` or `?section=ai`.
 - Content that arrives later goes in a box inside the section, so the section itself is never redrawn.
 - The app's side panel hides while Settings is open, so sections get the full width.
+
+### Settings wording
+
+Settings read like a business product: neutral, precise and the same in every app. No jokes, slang, asides or chat ("pings", "kit", "goes for good", "have a look"). An app's own character (Skynet's moods, for one) belongs in what the app says, not in its settings.
+
+- **Titles and labels** are short nouns or plain instructions in sentence case: "Weight increase", "Start with Windows". No questions, no full stop.
+- **Section line** (`data-sub`): a noun phrase saying what's inside, eight words at most, no full stop: "Schedule and test server".
+- **Hint:** one sentence, two at most, ending in a full stop. Say what the setting does or what follows from it, not how it feels.
+- **Contractions** only in negatives ("can't", "isn't"). Not "it'll", "you've" or "who's".
+- **Buttons** start with a verb and name the thing when there could be doubt: "Save key", "Send test alert", "Sign out".
+- **Toasts** say what happened, no full stop when it's one phrase: "Saved", "Key removed", "Test alert sent".
+- **Never drop a warning** about privacy, cost or permanent deletion to make a line shorter.
+
+One word for one thing:
+
+| Use | Not |
+|---|---|
+| Add / **Remove** (taken off a list, nothing else lost) | Forget, take off |
+| Create / **Delete** (gone permanently) | Make, bin, goes for good |
+| **Restore** | Put back, bring back |
+| **Alerts** (to a phone), **Test alert** | Pings, notifications, reminders |
+| **People** | Users |
+| **Address** | URL, link |
+| **Not responding** | Not answering, down |
+| **Needs attention**, **Not set up** | Needs a look |
+| **On / Off**, **Connected / Not connected** | Live, linked up |
+
+Lines every app shares, word for word:
+
+| Where | Words |
+|---|---|
+| Account section line, no password in the app | Your sign-in on this device |
+| Sign-out row | **Signed in on this device** / Sign out if other people use this device. / Sign out |
+| Test alert row | **Test alert** / Sends a test alert to your phone. / Send test alert |
+| Saved secret, hint under the box | Leave blank to keep the current one. |
+| Saved secret, inside the box | Leave blank to keep |
+| New password | At least 10 characters. |
+| AI key order | Keys are tried from the top down. If one fails, the next is used. |
+| AI key address | Leave blank for a key issued by Anthropic. |
+| AI key privacy | Whoever runs this address can read what is sent through it: (list what's sent). |
+| AI key toasts | Key works / Key moved to the top / Key turned on / Key turned off / Key removed / Key added to the end of the list |
 
 ## 7. Icons
 
@@ -249,6 +290,7 @@ This applies to **any** UI change, including adding one thing to an existing pag
 - [ ] Empty, loading and error states all exist
 - [ ] Words are UK English, sentence case, and say what happened
 - [ ] Settings follows section 6a: index, one row per setting, saves on change, Account then API last
+- [ ] Settings wording follows the table in 6a: shared lines word for word, no slang or asides
 - [ ] Login required (section 13a); display-only pages are the only open ones
 - [ ] Calls to other apps go through saved connections, and `ds-lint` shows no `api-bypass`
 - [ ] App-to-app API wired in (API.md): `/api/ds/info` answers a key, Settings has the `data-ds-api` section, `api` address in `apps.json`

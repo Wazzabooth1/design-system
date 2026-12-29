@@ -283,12 +283,12 @@
    Pages drawn or redrawn later need no call: the open section is remembered. */
 (function () {
   var USUAL = {
-    alerts: ['Alerts', 'bell', 'What reaches your phone, and when'],
-    ai: ['AI keys', 'star', 'The keys used to call Claude'],
-    connections: ['Connections', 'network', 'The other services this app uses'],
+    alerts: ['Alerts', 'bell', 'Notifications sent to your phone'],
+    ai: ['AI keys', 'star', 'Keys used to call Claude'],
+    connections: ['Connections', 'network', 'Services this app uses'],
     people: ['People', 'users', 'Who can sign in'],
-    account: ['Account', 'user', 'Password and signing out'],
-    api: ['API', 'key', 'Let your other apps talk to this one']
+    account: ['Account', 'user', 'Password and sign-out'],
+    api: ['API', 'key', 'Access for your other apps']
   };
   var NARROW = 700, cur = null, store = 'ds-section:' + (document.documentElement.getAttribute('data-app') || '');
   try { cur = new URLSearchParams(location.search).get('section') || sessionStorage.getItem(store); } catch (e) {}

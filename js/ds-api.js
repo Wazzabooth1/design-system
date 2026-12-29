@@ -93,7 +93,7 @@
         list.innerHTML = shown.map(function (a, i) {
           return '<div class="combo-item" role="option" id="' + list.id + i + '" data-i="' + i + '"><span class="grow">' + esc(a.name) + '</span>' +
             (able(a) ? '<span class="combo-note">No API</span>' : '') + '</div>';
-        }).join('') + (shown.length ? '' : '<div class="combo-note combo-none">No app called that</div>') +
+        }).join('') + (shown.length ? '' : '<div class="combo-note combo-none">No matching app</div>') +
           '<div class="combo-item combo-other" role="option" id="' + list.id + shown.length + '" data-i="' + shown.length + '"><span class="grow">Something else…</span></div>';
         list.hidden = false; inp.setAttribute('aria-expanded', 'true');
         mark(q ? 0 : -1); if (!q) list.scrollTop = 0;
@@ -130,7 +130,7 @@
       var badge = k.revoked ? '<span class="badge bad">Revoked</span>' :
         (k.scope === 'read' ? '<span class="badge info">Read only</span>' : '<span class="badge accent">Full access</span>');
       var sub = k.revoked ? 'Revoked ' + ago(k.revoked) + ' · ends …' + esc(k.hint) :
-        'Last used ' + ago(k.last_used) + (k.last_ip ? ' from ' + esc(k.last_ip) : '') + ' · ' + (k.uses || 0) + ' calls · made ' + ago(k.created) + ' · ends …' + esc(k.hint);
+        'Last used ' + ago(k.last_used) + (k.last_ip ? ' from ' + esc(k.last_ip) : '') + ' · ' + (k.uses || 0) + ' calls · created ' + ago(k.created) + ' · ends …' + esc(k.hint);
       var btn = k.revoked
         ? '<button class="btn btn-ghost btn-sm" data-act="purge" data-id="' + esc(k.id) + '">' + icon('trash', 'sm') + 'Delete</button>'
         : '<button class="btn btn-danger btn-sm" data-act="revoke" data-id="' + esc(k.id) + '">Revoke</button>';
@@ -156,24 +156,24 @@
       host.innerHTML =
         '<div class="card">' +
           '<div class="card-header"><div><div class="card-title">' + icon('key') + ' API keys</div>' +
-          '<div class="muted ds-api-lede">Other apps use these to talk to ' + esc(name) + '. Revoke one and that app is cut off straight away.</div></div>' +
+          '<div class="muted ds-api-lede">Keys that let other apps use ' + esc(name) + '. Revoking a key takes effect immediately.</div></div>' +
           '<button class="btn btn-sm" data-act="newkey">' + icon('plus', 'sm') + 'New key</button></div>' +
           '<div data-slot="newkey"></div>' +
           (live.length ? '<div class="list">' + live.map(keyRow).join('') + '</div>' :
-            '<div class="empty ds-api-empty">' + icon('key') + '<h3>No keys yet</h3><p>Make one for each app that should be able to call ' + esc(name) + '.</p></div>') +
+            '<div class="empty ds-api-empty">' + icon('key') + '<h3>No keys yet</h3><p>Create one for each app that needs access to ' + esc(name) + '.</p></div>') +
           (revoked.length ? '<button class="btn btn-ghost btn-sm ds-api-more" data-act="togglerevoked">' + icon(st.showRevoked ? 'chevron-down' : 'chevron-right', 'sm') +
             revoked.length + ' revoked</button>' + (st.showRevoked ? '<div class="list">' + revoked.map(keyRow).join('') + '</div>' : '') : '') +
         '</div>' +
         '<div class="card">' +
           '<div class="card-header"><div><div class="card-title">' + icon('network') + ' Connected apps</div>' +
-          '<div class="muted ds-api-lede">Apps ' + esc(name) + ' talks to, using a key made in that app.</div></div>' +
+          '<div class="muted ds-api-lede">Apps ' + esc(name) + ' uses, each with a key created in that app.</div></div>' +
           '<button class="btn btn-sm" data-act="newconn">' + icon('plus', 'sm') + 'Connect an app</button></div>' +
           '<div data-slot="newconn"></div>' +
           (st.conns.length ? '<div class="list">' + st.conns.map(connRow).join('') + '</div>' :
-            '<div class="empty ds-api-empty">' + icon('network') + '<h3>Not connected to anything</h3><p>Make a key in the other app (Settings, API), then connect it here.</p></div>') +
+            '<div class="empty ds-api-empty">' + icon('network') + '<h3>No connected apps</h3><p>Create a key in the other app under Settings, API, then connect it here.</p></div>') +
         '</div>' +
         '<details class="card ds-api-ref"><summary class="card-title">How to call ' + esc(name) + '</summary>' +
-          '<p class="muted">Send the key with every request. Read-only keys can only GET.</p>' +
+          '<p class="muted">Send the key with every request. Read-only keys accept GET requests only.</p>' +
           '<pre class="ds-api-code">curl -H "Authorization: Bearer bk_…" ' + esc(location.origin + prefix) + '/api/ds/info</pre>' +
           (eps.length ? '<div class="field"><label>' + eps.length + ' endpoints</label><div class="ds-api-eps">' + eps.map(function (e) {
             return '<div><span class="badge plain">' + esc(e.method) + '</span> <code>' + esc(e.path) + '</code></div>'; }).join('') + '</div></div>' : '') +
@@ -182,17 +182,17 @@
 
     function newKeyForm(slot) {
       slot.innerHTML = '<div class="ds-api-form">' +
-        pickerHtml('Which app will use it?') +
+        pickerHtml('App that will use the key') +
         '<div class="field"><label>Name</label><input class="input" name="name" placeholder="e.g. Media finder"></div>' +
         '<div class="field"><label>Access</label><select class="select input" name="scope"><option value="full">Full access</option><option value="read">Read only (GET)</option></select>' +
-        '<span class="hint">Read only is enough if it just needs to look things up.</span></div>' +
-        '<div class="row"><button class="btn btn-sm btn-primary" data-act="createkey">Make key</button><button class="btn btn-ghost btn-sm" data-act="cancel">Cancel</button></div></div>';
+        '<span class="hint">Choose read only if the app only needs to look things up.</span></div>' +
+        '<div class="row"><button class="btn btn-sm btn-primary" data-act="createkey">Create key</button><button class="btn btn-ghost btn-sm" data-act="cancel">Cancel</button></div></div>';
       var nm = slot.querySelector('[name=name]');
       picker(slot, function (id, typed) { if (id === 'other') { nm.value = typed; nm.focus(); } else nm.value = appName(id); });
     }
     function showToken(slot, tok, kname) {
       slot.innerHTML = '<div class="banner ok">' + icon('check-circle') + '<div class="grow stack ds-api-tight">' +
-        '<div><strong>Key made for ' + esc(kname) + '.</strong> Copy it now. It won\'t be shown again.</div>' +
+        '<div><strong>Key created for ' + esc(kname) + '.</strong> Copy it now. It is only shown once.</div>' +
         '<div class="row"><code class="ds-api-token">' + esc(tok) + '</code>' +
         '<button class="btn btn-sm" data-act="copy">Copy</button><button class="btn btn-ghost btn-sm" data-act="cancel">Done</button></div>' +
         '<div class="muted">Paste it into ' + esc(kname) + ': Settings, API, Connect an app.</div></div></div>';
@@ -204,10 +204,10 @@
     function newConnForm(slot) {
       slot.innerHTML = '<div class="ds-api-form">' +
         pickerHtml('App') +
-        '<div class="field ds-api-hide" data-f="other"><label>App id</label><input class="input" name="appid" placeholder="e.g. homeassistant"></div>' +
-        '<div class="field"><label>Address</label><input class="input" name="url" placeholder="http://192.168.1.140:3000"><span class="hint">Its address on the home network.</span></div>' +
+        '<div class="field ds-api-hide" data-f="other"><label>App ID</label><input class="input" name="appid" placeholder="e.g. homeassistant"></div>' +
+        '<div class="field"><label>Address</label><input class="input" name="url" placeholder="http://192.168.1.140:3000"><span class="hint">The app\'s address on the home network.</span></div>' +
         '<div class="field"><label>Key</label><input class="input" name="key" placeholder="bk_…" autocomplete="off" spellcheck="false">' +
-        '<span class="hint">Make it in the other app: Settings, API, New key, for ' + esc((st.info && st.info.name) || 'this app') + '.</span></div>' +
+        '<span class="hint">Create it in the other app under Settings, API, New key, for ' + esc((st.info && st.info.name) || 'this app') + '.</span></div>' +
         '<div class="row"><button class="btn btn-sm btn-primary" data-act="connect">Connect</button><button class="btn btn-ghost btn-sm" data-act="cancel">Cancel</button></div></div>';
       picker(slot, function (id, typed) {
         var other = slot.querySelector('[data-f=other]');
@@ -238,22 +238,22 @@
         var appId = a === 'other' ? g.querySelector('[name=appid]').value.trim() : a;
         busy(b, true);
         return api('POST', '/connections', { app_id: appId, name: a === 'other' ? appId : appName(appId), url: g.querySelector('[name=url]').value, key: g.querySelector('[name=key]').value })
-          .then(function (r) { var c = r.connection; toast(c.last_error ? 'Saved, but it isn\'t answering: ' + c.last_error : 'Connected to ' + c.name, c.last_error ? 'warn' : 'ok'); return load(); })
+          .then(function (r) { var c = r.connection; toast(c.last_error ? 'Saved, but the app isn\'t responding: ' + c.last_error : 'Connected to ' + c.name, c.last_error ? 'warn' : 'ok'); return load(); })
           .catch(function (err) { busy(b, false); toast(err.message, 'bad'); });
       }
       if (act === 'revoke' || act === 'remove' || act === 'purge') {   // two taps, no browser dialog
         if (!b.dataset.sure) {
-          b.dataset.sure = '1'; var was = b.innerHTML; b.textContent = act === 'revoke' ? 'Sure? Revoke' : 'Sure?';
+          b.dataset.sure = '1'; var was = b.innerHTML; b.textContent = act === 'revoke' ? 'Confirm revoke' : 'Confirm';
           setTimeout(function () { if (b.isConnected) { delete b.dataset.sure; b.innerHTML = was; } }, 3500); return;
         }
         busy(b, true);
         var p = act === 'remove' ? api('DELETE', '/connections/' + id) : api('DELETE', '/keys/' + id + (act === 'purge' ? '?purge=1' : ''));
-        return p.then(function () { toast(act === 'revoke' ? 'Key revoked. That app can no longer get in.' : act === 'purge' ? 'Key deleted' : 'Connection removed', 'ok'); return load(); })
+        return p.then(function () { toast(act === 'revoke' ? 'Key revoked. That app no longer has access.' : act === 'purge' ? 'Key deleted' : 'Connection removed', 'ok'); return load(); })
           .catch(function (err) { busy(b, false); toast(err.message, 'bad'); });
       }
       if (act === 'test') {
         busy(b, true);
-        return api('POST', '/connections/' + id + '/test').then(function (r) { toast(r.ok ? 'Answering fine' : r.error, r.ok ? 'ok' : 'bad'); return load(); })
+        return api('POST', '/connections/' + id + '/test').then(function (r) { toast(r.ok ? 'Connection works' : r.error, r.ok ? 'ok' : 'bad'); return load(); })
           .catch(function (err) { busy(b, false); toast(err.message, 'bad'); });
       }
     });
