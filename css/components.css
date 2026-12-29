@@ -371,11 +371,14 @@ code, .mono { font-family: var(--mono); font-size: 0.9em; }
 .ds-api .list-item .sub { overflow-wrap: anywhere; }
 .ds-api-dim .title, .ds-api-dim > .icon { opacity: .6; }
 .ds-api-empty { padding: var(--s5) var(--s4); }
+.ds-api-empty p { margin-bottom: 0; }
 .ds-api-more { margin-top: var(--s3); }
-.ds-api-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--s3); align-items: end;
+/* top-aligned, so a hint under one box never pushes it out of line with the others; the boxes share the full width */
+.ds-api-form { display: flex; flex-wrap: wrap; gap: var(--s4); align-items: flex-start;
   padding: var(--s4); margin-bottom: var(--s4); border: 1px solid var(--border); border-radius: var(--r); background: var(--bg); }
-.ds-api-form > .row { grid-column: 1 / -1; }
-.ds-api-hide { display: none; }
+.ds-api-form > .field { flex: 1 1 220px; min-width: 0; }
+.ds-api-form > .row { flex: 1 0 100%; }
+.ds-api-form > .ds-api-hide { display: none; }
 .ds-api-tight { gap: var(--s2); }
 .ds-api [data-slot] > .banner { margin-bottom: var(--s3); }
 .ds-api-token, .ds-api-code, .ds-api-eps code { font-family: var(--mono); font-size: var(--fs-xs); }
