@@ -326,6 +326,14 @@
       "api": "http://192.168.1.128:8490"
     },
     {
+      "id": "printshelf",
+      "name": "Print shelf",
+      "category": "tools",
+      "icon": "cube",
+      "url": "http://192.168.1.133:8520",
+      "api": "http://192.168.1.133:8520"
+    },
+    {
       "id": "winelist",
       "name": "Wine Tracker",
       "category": "tools",
