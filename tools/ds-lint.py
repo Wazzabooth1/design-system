@@ -23,6 +23,7 @@ Errors (must fix):
   emoji       emoji in the UI (use glyphs from the sprite)
   shell       <html> missing data-category / data-app, or no app switcher in the top bar, or the top bar isn't title,
               spacer, the app's buttons, switcher, light/dark (spec 5)
+  settings    the API section isn't inside a data-ds-settings page (spec 6a: one Settings layout for every app)
   api-bypass  the app's server code calls another app's address directly instead of through its saved app-to-app
               connection (API.md). Checked in the folder that holds ds_api.py / ds-api.cjs, found from the static dir.
 Warnings (look at it):
@@ -235,6 +236,9 @@ def lint_app(root: Path, only: list[Path] | None = None) -> list[dict]:
         if p.suffix in (".jsx", ".tsx"):
             for line, rule, msg, snip in lint_jsx(text):
                 add(p, line, rule, "error", msg, snip)
+        m = re.search(r"<\w+[^>]*\bdata-ds-api\b", text)
+        if p.suffix != ".css" and m and not any("data-ds-settings" in t for t in texts.values()):
+            add(p, text.count("\n", 0, m.start()) + 1, "settings", "error", "Settings isn't on the shared layout: <div data-ds-settings> with a <section data-section> per topic (spec 6a)")
         for css, base in css_blocks(text, str(p)):
             for sel, body, off, rawbody in rules(css):
                 line = base + css.count("\n", 0, off)

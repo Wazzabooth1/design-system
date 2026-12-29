@@ -28,7 +28,7 @@ The shared look and feel for Warren's self-hosted apps. Every new app follows th
 | `fonts/` | Inter (variable weight). Apps never load Google Fonts. |
 | `apps.json` | Every homelab app: name, URL, category, glyph. Feeds the app switcher, the links page and the icon generator. |
 | `brand/<app>/` | Each app's home screen icons and web app manifest (made by `tools/make-icons.py`). |
-| `templates/` | `starter.html` (a new app's first page, everything wired up) and `CLAUDE.md` (drop into a new app's repo). |
+| `templates/` | `starter.html` (a new app's first page, everything wired up), `settings.html` (its Settings page) and `CLAUDE.md` (drop into a new app's repo). |
 | `preview.html` | Every component on one page, with category, theme and mode switches. |
 | `preview-app.html` | A made-up but complete app page (menu, table, side panel). The Design studio previews layouts on it. |
 | `tools/ds-sync.sh` | Installs into an app, syncs it, and runs nightly. |
@@ -121,6 +121,36 @@ Any list of more than about ten choices is a type-to-find box (`.search.combo` +
 
 Only one `.btn-primary` per view: the main thing the page is for.
 
+## 6a. Settings pages
+
+Every app's Settings is the same page: an index of sections on the left, one section open at a time on the right. On a phone the index is the page and a tap opens a section, with Back. `ds.js` builds all of that from this markup (whole page in `templates/settings.html`):
+
+```html
+<div class="page-header"><div><h1>Settings</h1></div></div>
+<div data-ds-settings>
+  <section data-section="downloads" data-title="Downloads" data-icon="download" data-sub="Quality and clean-up">
+    <div class="setting-list">
+      <div class="setting">
+        <div class="setting-text"><label for="q">Best quality</label><p>One short line, only if the name isn't enough.</p></div>
+        <select class="select" id="q">…</select>
+      </div>
+    </div>
+  </section>
+  <section data-section="api"><div data-ds-api></div></section>
+  <section data-section="account">…</section>
+</div>
+```
+
+- **Order:** what the app is for first, most-changed at the top; then `alerts`, `connections`, `ai`, `people`; then always `api`, then `account` last. Those six names bring their own title, icon and line. Don't rename them.
+- **Three to eight sections.** Fewer than five settings between two sections means they are one section.
+- **One row per setting** (`.setting` in a `.setting-list`): name on the left, control on the right. A switch for on/off, never a select with On and Off.
+- **Saving:** switches, selects and single boxes save as soon as they change and say Saved in a toast. Things that only make sense together (a mailbox and its password, a new key) are a form in a `.card` with one button that says what it does. Never both for the same setting, and never two Save buttons that save the same thing.
+- **Words:** a setting's explanation is one line. Longer how-to goes in a closed `<details>`. Facts nobody can change don't belong here, unless they say whether something is working (then a badge).
+- **Needs attention:** `data-flag="Not set up"` on the section shows it in the index.
+- **Account** has the password (if the app has its own), signed-in devices and Sign out. Sign out isn't in the page header.
+- Link into a section with `data-section-go="ai"`, `dsSettings.open('ai')` or `?section=ai`.
+- Content that arrives later goes in a box inside the section, so the section itself is never redrawn.
+
 ## 7. Icons
 
 ```html
@@ -197,7 +227,7 @@ Every app needs a login (Warren's rule), with one shared homelab password whose 
 - Everything under `/api` needs a session **or** an app-to-app key (`dsapi.keyed(request)` / `req.dsKey`); `/api/ds/*` is guarded by the library with the app's `is_logged_in`.
 - Pages a wall screen, tablet or TV loads (display-only, read-only) may stay open on the LAN, but nothing that changes settings or data. List them in the app's code where the login check lives.
 - Callers that can't send a key yet get a narrow, temporary exemption (one method, one path, one address) with a comment saying when it goes.
-- A Sign out button lives in Settings.
+- A Sign out button lives in Settings, Account.
 
 ## 14. Checklist before shipping a screen
 
@@ -217,6 +247,7 @@ This applies to **any** UI change, including adding one thing to an existing pag
 - [ ] Live activity (queues, now playing) is in the side panel, with a `.narrow-only` fallback under 1200px
 - [ ] Empty, loading and error states all exist
 - [ ] Words are UK English, sentence case, and say what happened
+- [ ] Settings follows section 6a: index, one row per setting, saves on change, API then Account last
 - [ ] Login required (section 13a); display-only pages are the only open ones
 - [ ] Calls to other apps go through saved connections, and `ds-lint` shows no `api-bypass`
 - [ ] App-to-app API wired in (API.md): `/api/ds/info` answers a key, Settings has the `data-ds-api` section, `api` address in `apps.json`

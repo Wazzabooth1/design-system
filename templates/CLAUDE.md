@@ -6,6 +6,7 @@ This app uses the **Booth homelab design system** (github.com/Wazzabooth1/design
 - The system lives in this app's `ds/` folder (inside the static dir). **Never edit anything under `ds/`.** Change the design-system repo and run `ds-sync --all` instead. It also updates itself every evening at 19:43.
 - Set `<html data-category="…" data-app="…">` and load the files in the order shown in `templates/starter.html`.
 - App-specific CSS goes in the app's own stylesheet, after the system's, and uses tokens (`var(--surface)`, `var(--s4)`) not raw colours or pixel values.
+- Settings pages all share one layout: `data-ds-settings` with a `<section data-section>` per topic (spec 6a, `templates/settings.html`).
 - Status is shown with badges, banners and toasts, never coloured text on its own.
 - Charts take their colours from `dsChart()` (`ds/js/chart-palette.js`) in fixed series order.
 - Any UI change (even one feature on an existing page) brings that page onto the system. Run `ds-lint <static dir>` before committing and fix every error, then render the page and look at it in dark, light and at phone width.

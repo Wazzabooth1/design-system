@@ -14,7 +14,9 @@
              ds.js enforces it: a switcher inside a wrapper is lifted out, a missing spacer or theme button is added.
    Version:  the app's version (ds/APP_VERSION, written by ds-sync) shows at the bottom of the sidebar,
              or the bottom of the page on phones. Nothing to add to the page.
-             Single-page apps that render the top bar after load call dsSwitchers() once it's in the DOM. */
+             Single-page apps that render the top bar after load call dsSwitchers() once it's in the DOM.
+   Settings: <div data-ds-settings> with a <section data-section="alerts"> per topic gets its index by itself (end of this file).
+             dsSettings.open('alerts') opens one; so does any [data-section-go="alerts"], or ?section=alerts in the address. */
 (function () {
   var root = document.documentElement;
   var me = document.currentScript && document.currentScript.src;
@@ -270,4 +272,124 @@
   window.dsSwitchers = boot;
 
   window.DS_BASE = BASE;
+})();
+
+/* ---------- Settings page: an index of sections, one open at a time (spec 6a) ----------
+   <div data-ds-settings>
+     <section data-section="alerts"> … </section>                                       the usual ones name themselves
+     <section data-section="plex" data-title="Plex" data-icon="film" data-sub="Address and token"> … </section>
+   </div>
+   data-flag="Not set up" on a section puts that word beside it in the index. A hidden section leaves the index.
+   Pages drawn or redrawn later need no call: the open section is remembered. */
+(function () {
+  var USUAL = {
+    alerts: ['Alerts', 'bell', 'What reaches your phone, and when'],
+    ai: ['AI keys', 'star', 'The keys used to call Claude'],
+    connections: ['Connections', 'network', 'The other services this app uses'],
+    people: ['People', 'users', 'Who can sign in'],
+    account: ['Account', 'user', 'Password and signing out'],
+    api: ['API', 'key', 'Let your other apps talk to this one']
+  };
+  var NARROW = 640, cur = null, store = 'ds-section:' + (document.documentElement.getAttribute('data-app') || '');
+  try { cur = new URLSearchParams(location.search).get('section') || sessionStorage.getItem(store); } catch (e) {}
+  var asked = false;   // someone chose a section on purpose: on a phone, only then is one opened
+  try { asked = !!new URLSearchParams(location.search).get('section'); } catch (e) {}
+
+  function info(s) {
+    var u = USUAL[s.getAttribute('data-section')] || [];
+    return { key: s.getAttribute('data-section'), title: s.getAttribute('data-title') || u[0] || s.getAttribute('data-section'),
+      icon: s.getAttribute('data-icon') || u[1] || 'settings', sub: s.getAttribute('data-sub') || u[2] || '', flag: s.getAttribute('data-flag') };
+  }
+  function sections(box) { return [].filter.call(box.children, function (el) { return el.hasAttribute('data-section'); }); }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+  function put(e, name, on) { if (e.hasAttribute(name) !== on) { if (on) e.setAttribute(name, ''); else e.removeAttribute(name); } }
+
+  function draw(box) {
+    var all = sections(box).filter(function (s) { return !s.hidden; }), ui = box.__dsSet;
+    if (!all.length) return;
+    var open = all.filter(function (s) { return s.getAttribute('data-section') === cur; })[0];
+    put(box, 'data-narrow', box.clientWidth > 0 && box.clientWidth < NARROW);
+    put(box, 'data-open', !!(open && asked));
+    open = open || all[0];
+    sections(box).forEach(function (s) { s.classList.toggle('is-open', s === open); });
+    var sig = JSON.stringify(all.map(info)) + '|' + open.getAttribute('data-section');
+    if (ui.sig === sig) return;
+    ui.sig = sig;
+    var was = document.activeElement && ui.nav.contains(document.activeElement) && document.activeElement.getAttribute('data-section-go');
+    ui.nav.textContent = '';
+    all.forEach(function (s) {
+      var i = info(s), b = el('button'), t = el('span', 'grow', i.title);
+      b.type = 'button'; b.setAttribute('data-section-go', i.key);
+      if (s === open) b.setAttribute('aria-current', 'true');
+      b.innerHTML = dsIcon(i.icon);
+      if (i.sub) t.appendChild(el('span', 'sub', i.sub));
+      b.appendChild(t);
+      if (i.flag) b.appendChild(el('span', 'badge warn', i.flag));
+      b.insertAdjacentHTML('beforeend', dsIcon('chevron-right', 'sm go'));
+      ui.nav.appendChild(b);
+      if (was === i.key) b.focus({ preventScroll: true });
+    });
+    var o = info(open);
+    ui.title.textContent = o.title; ui.sub.textContent = o.sub; ui.sub.hidden = !o.sub;
+  }
+  function mount(box) {
+    if (box.__dsSet) return;
+    var ui = box.__dsSet = { nav: el('nav', 'settings-index'), head: el('div', 'settings-head'), title: el('h2'), sub: el('p') };
+    ui.nav.setAttribute('aria-label', 'Settings sections'); ui.title.tabIndex = -1;
+    var back = el('button', 'btn btn-ghost btn-icon'); back.type = 'button'; back.setAttribute('aria-label', 'All settings'); back.innerHTML = dsIcon('chevron-left');
+    back.addEventListener('click', function () {
+      if (history.state && history.state.dsSection) return history.back();
+      asked = false; all(true);
+    });
+    var words = el('div'); words.appendChild(ui.title); words.appendChild(ui.sub);
+    ui.head.appendChild(back); ui.head.appendChild(words);
+    box.insertBefore(ui.head, box.firstChild); box.insertBefore(ui.nav, ui.head);
+    // a link to something inside a section (#about) opens that section
+    var h = /^#[\w-]+$/.test(location.hash) && location.hash.slice(1), at = h && document.getElementById(h);
+    var hit = sections(box).filter(function (s) { return s.getAttribute('data-section') === h || (at && s.contains(at)); })[0];
+    if (hit) { cur = hit.getAttribute('data-section'); asked = true; }
+    draw(box);
+    new MutationObserver(function () { draw(box); }).observe(box, { childList: true, attributes: true, subtree: true, attributeFilter: ['hidden', 'data-flag', 'data-title', 'data-sub'] });
+    if (window.ResizeObserver) new ResizeObserver(function () { draw(box); }).observe(box);
+  }
+  function all(scroll) {
+    [].forEach.call(document.querySelectorAll('[data-ds-settings]'), function (box) {
+      if (!box.__dsSet) return;
+      draw(box);
+      if (scroll && box.getBoundingClientRect().top < 0) box.scrollIntoView();
+    });
+  }
+  function open(key) {
+    var box = document.querySelector('[data-ds-settings]'), inside = asked && history.state && history.state.dsSection;
+    cur = key; asked = true;
+    try { sessionStorage.setItem(store, key); } catch (e) {}
+    if (box && box.hasAttribute('data-narrow') && !inside) {   // so the phone's own Back returns to the list
+      var st = {}, k; for (k in history.state || {}) st[k] = history.state[k];
+      st.dsSection = key; history.pushState(st, '');
+    }
+    all(true);
+    if (box && box.__dsSet && box.hasAttribute('data-narrow')) box.__dsSet.title.focus({ preventScroll: true });
+  }
+  window.dsSettings = { open: open, current: function () { return cur; } };
+  document.addEventListener('click', function (e) {
+    var go = e.target.closest && e.target.closest('[data-section-go]');
+    if (go) { e.preventDefault(); return open(go.getAttribute('data-section-go')); }
+    var a = e.target.closest && e.target.closest('a[href*="settings"], [data-nav="settings"], .ds-gear');   // the menu's own Settings link: back to the list
+    if (a && !a.closest('[data-ds-settings]')) { asked = false; all(); }
+  }, true);
+  window.addEventListener('popstate', function (e) {
+    var k = e.state && e.state.dsSection;
+    asked = !!k; if (k) cur = k;
+    all(true);
+  });
+  function scan(n) {
+    if (n.nodeType !== 1) return;
+    if (n.hasAttribute('data-ds-settings')) mount(n);
+    [].forEach.call(n.querySelectorAll('[data-ds-settings]'), mount);
+  }
+  function boot() {
+    scan(document.body);
+    new MutationObserver(function (ms) { ms.forEach(function (m) { [].forEach.call(m.addedNodes, scan); }); }).observe(document.body, { childList: true, subtree: true });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
