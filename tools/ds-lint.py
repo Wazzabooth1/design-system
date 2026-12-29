@@ -20,7 +20,8 @@ Errors (must fix):
   motion      looping animation (spec: calm motion, 150ms fades, nothing bounces)
   undefined   class used in markup that neither the design system nor the app defines
   emoji       emoji in the UI (use glyphs from the sprite)
-  shell       <html> missing data-category / data-app, or no app switcher in the top bar
+  shell       <html> missing data-category / data-app, or no app switcher in the top bar, or the top bar isn't title,
+              spacer, the app's buttons, switcher, light/dark (spec 5)
   api-bypass  the app's server code calls another app's address directly instead of through its saved app-to-app
               connection (API.md). Checked in the folder that holds ds_api.py / ds-api.cjs, found from the static dir.
 Warnings (look at it):
@@ -35,6 +36,7 @@ import re
 import subprocess
 import sys
 import tempfile
+from html.parser import HTMLParser
 from pathlib import Path
 
 STATUS = ("--ok", "--info", "--warn", "--bad")
@@ -92,6 +94,61 @@ def used_classes(text: str):
         yield m.group(1), text.count("\n", 0, m.start()) + 1
 
 
+class _Topbar(HTMLParser):
+    """The direct children of the page's .topbar, and how deep the switcher sits."""
+    VOID = {"img", "input", "br", "hr", "use", "path", "meta", "link"}
+
+    def __init__(self):
+        super().__init__()
+        self.depth, self.done, self.line, self.kids, self.nested = 0, False, 0, [], 0
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        cls = (a.get("class") or "").split()
+        if not self.depth:
+            if "topbar" in cls and not self.done:
+                self.depth, self.line = 1, self.getpos()[0]
+            return
+        kind = ("switcher" if "data-ds-switcher" in a else "spacer" if "spacer" in cls else
+                "toggle" if "data-ds-theme-toggle" in a or a.get("aria-label") == "Switch theme" or "dsTheme" in (a.get("onclick") or "")
+                else "other")
+        if self.depth == 1:
+            self.kids.append((kind, self.getpos()[0]))
+        elif kind == "switcher":
+            self.nested = self.getpos()[0]
+        if tag not in self.VOID:
+            self.depth += 1
+
+    def handle_startendtag(self, tag, attrs):
+        self.handle_starttag(tag, attrs)
+        if self.depth > 1 and tag not in self.VOID:
+            self.depth -= 1
+
+    def handle_endtag(self, tag):
+        if self.depth and tag not in self.VOID:
+            self.depth -= 1
+            self.done = self.done or not self.depth
+
+
+def lint_topbar(text: str) -> list[tuple[int, str]]:
+    """Spec 5: title, .spacer, the app's own buttons, switcher, light/dark; all direct children of .topbar."""
+    t = _Topbar()
+    t.feed(text)
+    if not t.line:
+        return []
+    kinds = [k for k, _ in t.kids]
+    out = []
+    if t.nested:
+        out.append((t.nested, "app switcher is inside a wrapper: make it a direct child of .topbar"))
+    if "spacer" not in kinds:
+        out.append((t.line, "top bar has no .spacer after the title, so its buttons don't sit on the right"))
+    if "toggle" not in kinds:
+        out.append((t.line, 'top bar has no light/dark button (aria-label="Switch theme")'))
+    if "switcher" in kinds and kinds[kinds.index("switcher") + 1:] not in ([], ["toggle"]):
+        out.append((t.kids[kinds.index("switcher")][1], "the switcher and light/dark button come last: put the app's own buttons before them"))
+    return out
+
+
 def lint_app(root: Path, only: list[Path] | None = None) -> list[dict]:
     root = root.resolve()
     files = only or sorted(p for p in root.rglob("*") if p.is_file() and TEXTY.search(p.name)
@@ -118,6 +175,8 @@ def lint_app(root: Path, only: list[Path] | None = None) -> list[dict]:
                 add(p, 1, "shell", "error", "<html> needs data-category and data-app", tag)
             if "topbar" in text and "data-ds-switcher" not in text:
                 add(p, 1, "shell", "error", "top bar has no app switcher (<div data-ds-switcher>)")
+            for line, msg in lint_topbar(text):
+                add(p, line, "shell", "error", msg)
         for css, base in css_blocks(text, str(p)):
             for sel, body, off, rawbody in rules(css):
                 line = base + css.count("\n", 0, off)

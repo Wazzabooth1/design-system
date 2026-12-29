@@ -52,6 +52,11 @@ code, .mono { font-family: var(--mono); font-size: 0.9em; }
   backdrop-filter: blur(10px); border-bottom: 1px solid var(--border);
 }
 .topbar .spacer { flex: 1; }
+.topbar h1 { margin: 0; font-size: var(--fs-md); font-weight: 700; letter-spacing: normal; line-height: inherit; white-space: nowrap; }  /* same as a <strong> title */
+/* The right-hand end is the same in every app: the app's own buttons, the switcher, light/dark, (phones) Settings. */
+:root:not([data-layout-switcher="top-left"]) .topbar > [data-ds-switcher] { order: 90; }
+.topbar > [data-ds-theme-toggle], .topbar > [aria-label="Switch theme"], .topbar > [onclick*="dsTheme"] { order: 91; }
+.topbar > .ds-gear { order: 92; }
 .content { padding: var(--s5); width: 100%; }
 /* Opt-in cap for text-heavy pages (settings forms, docs). Default is full width. */
 .content.content-narrow { max-width: 1280px; }

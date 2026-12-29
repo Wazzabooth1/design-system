@@ -10,6 +10,8 @@
    Toasts:   dsToast('Saved', 'ok' | 'info' | 'warn' | 'bad')
    Icons:    dsIcon('search', 'lg')  -> <svg> string
    Switcher: <div data-ds-switcher></div> in the top bar; mark this app with <html data-app="bookhound">.
+   Top bar:  every app ends the same way: the app's own buttons, then the app switcher, then light/dark, hard right.
+             ds.js enforces it: a switcher inside a wrapper is lifted out, a missing spacer or theme button is added.
    Version:  the app's version (ds/APP_VERSION, written by ds-sync) shows at the bottom of the sidebar,
              or the bottom of the page on phones. Nothing to add to the page.
              Single-page apps that render the top bar after load call dsSwitchers() once it's in the DOM. */
@@ -114,6 +116,26 @@
     if (!el.__dsHome) el.__dsHome = { p: el.parentNode, n: el.nextSibling };
     el.setAttribute('data-ds-moved', ''); parent.insertBefore(el, before || null);
   }
+  // The top bar's right-hand end is the same in every app: switcher, then light/dark (components.css sets the order).
+  var TOGGLE = '[data-ds-theme-toggle], [aria-label="Switch theme"], [onclick*="dsTheme"]';
+  function finishTopbar(top, host, cfg) {
+    var toggle = top.querySelector(TOGGLE);
+    if (toggle && toggle.parentNode !== top) move(toggle, top);
+    if (!toggle) {
+      toggle = document.createElement('button'); toggle.type = 'button';
+      toggle.className = 'btn btn-ghost btn-icon ds-clone'; toggle.setAttribute('data-ds-theme-toggle', '');
+      toggle.setAttribute('aria-label', 'Switch theme'); toggle.innerHTML = dsIcon('moon');
+      toggle.addEventListener('click', function () { dsTheme.toggle(); });
+      top.appendChild(toggle);
+    }
+    var kids = [].slice.call(top.children);
+    if (!kids.some(function (el) { return el.classList.contains('spacer'); })) {
+      // straight after the title (and the switcher, if that's on the left): everything else goes right
+      var title = kids.filter(function (el) { return el !== host || cfg.switcher !== 'top-left'; })[0];
+      var sp = document.createElement('div'); sp.className = 'spacer ds-clone';
+      top.insertBefore(sp, title ? title.nextSibling : null);
+    }
+  }
   function applyLayout() {
     var cfg = {};
     Object.keys(LAYOUT).forEach(function (k) { cfg[k] = layoutValue(k); root.setAttribute('data-layout-' + k, cfg[k]); });
@@ -134,6 +156,8 @@
     }
     var host = top && top.querySelector('[data-ds-switcher]:not(.ds-clone)');
     if (host && cfg.switcher === 'top-left') move(host, top, top.firstChild);
+    else if (host && host.parentNode !== top) move(host, top);
+    if (top) finishTopbar(top, host, cfg);
     if (host && cfg.switcher === 'sidebar' && side) {
       var c = document.createElement('div'); c.setAttribute('data-ds-switcher', ''); c.className = 'ds-clone ds-side-switcher';
       footer().appendChild(c); if (appsData) renderSwitcher(c, appsData);

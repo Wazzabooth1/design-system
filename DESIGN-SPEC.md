@@ -71,6 +71,22 @@ The app icon and name tell apps apart within a category. The colours match the l
 
 Mark the current page with `aria-current="page"` on both the sidebar link and the bottom-nav link.
 
+### Top bar
+
+Every app's top bar reads the same, left to right: page title, `.spacer`, the app's own buttons (Refresh, Sign out), the app switcher, the light/dark button. The last two are always hard against the right edge.
+
+```html
+<header class="topbar">
+  <strong>Page title</strong>
+  <div class="spacer"></div>
+  <button class="btn btn-ghost btn-sm">Refresh</button>
+  <div data-ds-switcher></div>
+  <button class="btn btn-ghost btn-icon" aria-label="Switch theme" onclick="dsTheme.toggle()">…moon…</button>
+</header>
+```
+
+All of them are direct children of `.topbar`, never inside a wrapper. `ds.js` enforces this: it lifts a wrapped switcher out, adds a missing spacer or light/dark button, and `components.css` fixes the order. `ds-lint` still reports it, so fix the page too. A React app leaves the light/dark button out and lets `ds.js` add it.
+
 ### Side panel (live activity)
 
 Anything that keeps updating while you use the rest of the app (a downloads queue, what's playing on the wall panel, a running job) lives in the **side panel**, not in the page: right-hand side, 360px, sticky under the top bar with its own scroll. Media finder's Downloads panel is the reference.
@@ -180,7 +196,7 @@ This applies to **any** UI change, including adding one thing to an existing pag
 - [ ] Rendered and looked at, not just written
 
 - [ ] Registered with `ds-sync --install`, and listed in `apps.json` (which also puts it on the links page)
-- [ ] `data-category` and `data-app` set on `<html>`; app switcher in the top bar
+- [ ] `data-category` and `data-app` set on `<html>`; app switcher and light/dark button hard right in the top bar, in that order (section 5)
 - [ ] Looks right in dark **and** light
 - [ ] Works at 375px with no sideways scroll; bottom nav shows on phones
 - [ ] Still usable with `?mode=wall` if it'll ever be on a panel
