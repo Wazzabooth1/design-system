@@ -44,6 +44,8 @@
 
   --accent: var(--cat-media);
   --accent-fg: #111317;
+  --accent-ink: 57%;               /* how much accent is left in --accent-text in light mode; the studio works it out */
+  --accent-text: var(--accent);    /* accent-coloured words, links and small icons: darkened in light mode so they can be read */
   --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
   --accent-line: color-mix(in srgb, var(--accent) 45%, transparent);
 
@@ -58,12 +60,15 @@
   --fs-2xl: 2rem;
 
   /* Space, shape, depth, motion */
-  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
+  --density: 1;                    /* 0.75 compact | 1 normal | 1.25 roomy: scales every space below */
+  --s1: calc(4px * var(--density)); --s2: calc(8px * var(--density)); --s3: calc(12px * var(--density)); --s4: calc(16px * var(--density));
+  --s5: calc(24px * var(--density)); --s6: calc(32px * var(--density)); --s7: calc(48px * var(--density));
   --r-sm: 6px; --r: 10px; --r-lg: 14px; --r-pill: 999px;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 16px rgb(0 0 0 / 0.25);
   --ease: 150ms ease;
   --sidebar-w: 232px;
   --topbar-h: 56px;
+  --panel-w: 360px;
 
   /* Shared layout: where the common controls sit in every app. Set in the Design studio; ds.js reads these.
      Values are plain words (no quotes). */
@@ -72,6 +77,9 @@
   --ds-settings-mobile: bottom-bar; /* bottom-bar | top-right (phones: Settings as a gear in the top bar) */
   --ds-theme-toggle: show;          /* show | hide */
   --ds-nav-labels: show;            /* show | hide (phones: words under the bottom-bar icons) */
+  --ds-nav: sidebar;                /* sidebar | rail (icons only) | tabs (a row along the top); desktop only */
+  --ds-width: full;                 /* full | centred (pages stop at 1280px, in the middle) */
+  --ds-panel: right;                /* right | left | below (where the live side panel goes on wide screens) */
 
   /* Charts: categorical series in fixed order (never cycled), validated for colour-blind separation.
      Series 7+ fold into "Other" or small multiples. Text on charts uses --text/--muted, never a series colour. */
@@ -82,12 +90,15 @@
 }
 
 /* Category switch */
-[data-category="media"]      { --accent: var(--cat-media);      --accent-fg: #111317; }
-[data-category="network"]    { --accent: var(--cat-network);    --accent-fg: #ffffff; }
-[data-category="home"]       { --accent: var(--cat-home);       --accent-fg: #0b1a10; }
-[data-category="monitoring"] { --accent: var(--cat-monitoring); --accent-fg: #ffffff; }
-[data-category="dev"]        { --accent: var(--cat-dev);        --accent-fg: #ffffff; }
-[data-category="tools"]      { --accent: var(--cat-tools);      --accent-fg: #071a18; }
+[data-category="media"]      { --accent: var(--cat-media);      --accent-fg: #111317; --accent-ink: 57%; }
+[data-category="network"]    { --accent: var(--cat-network);    --accent-fg: #111317; --accent-ink: 83%; }
+[data-category="home"]       { --accent: var(--cat-home);       --accent-fg: #0b1a10; --accent-ink: 64%; }
+[data-category="monitoring"] { --accent: var(--cat-monitoring); --accent-fg: #111317; --accent-ink: 87%; }
+[data-category="dev"]        { --accent: var(--cat-dev);        --accent-fg: #111317; --accent-ink: 81%; }
+[data-category="tools"]      { --accent: var(--cat-tools);      --accent-fg: #071a18; --accent-ink: 67%; }
+
+/* Per-app overrides (Design studio: pick one app under "Editing"). Written by the studio, don't edit by hand. */
+/* end per-app overrides */
 
 /* Light theme: explicit, or follow the device unless dark is forced */
 :root[data-theme="light"] {
@@ -96,6 +107,7 @@
   --border: #e2e4e9; --border-strong: #cfd3da;
   --text: #16181d; --muted: #5c636e; --faint: #8b919b;
   --ok: #16a34a; --info: #2563eb; --warn: #ea580c; --bad: #dc2626;
+  --accent-text: color-mix(in srgb, var(--accent) var(--accent-ink), #000);
   --shadow: 0 1px 2px rgb(16 24 40 / 0.06), 0 4px 16px rgb(16 24 40 / 0.06);
     --chart-1: #2a78d6; --chart-2: #eb6834; --chart-3: #1baf7a;
     --chart-4: #eda100; --chart-5: #e87ba4; --chart-6: #6250d6;
@@ -107,6 +119,7 @@
     --border: #e2e4e9; --border-strong: #cfd3da;
     --text: #16181d; --muted: #5c636e; --faint: #8b919b;
     --ok: #16a34a; --info: #2563eb; --warn: #ea580c; --bad: #dc2626;
+    --accent-text: color-mix(in srgb, var(--accent) var(--accent-ink), #000);
     --shadow: 0 1px 2px rgb(16 24 40 / 0.06), 0 4px 16px rgb(16 24 40 / 0.06);
     --chart-1: #2a78d6; --chart-2: #eb6834; --chart-3: #1baf7a;
     --chart-4: #eda100; --chart-5: #e87ba4; --chart-6: #6250d6;

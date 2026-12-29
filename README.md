@@ -20,7 +20,7 @@ The shared look and feel for Warren's self-hosted apps, so they all look like on
 | Category | Accent | Example apps |
 |---|---|---|
 | `media` | `#F5B82E` amber | Media finder, BookHound, TubeYard |
-| `network` | `#3B82F6` blue | Switchboard, WarrDash |
+| `network` | `#3B82F6` blue | Switchboard, Offsite |
 | `home` | `#22C55E` green | Home Assistant panels |
 | `monitoring` | `#A855F7` purple | servermonitor |
 | `dev` | `#EC4899` pink | n8n tools |

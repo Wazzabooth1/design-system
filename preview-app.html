@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en-GB" data-category="media" data-app="preview">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A typical app · Booth Design System</title>
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/components.css">
+<script>window.DS_BASE = '.';</script>
+<script src="js/ds.js"></script>
+</head>
+<body>
+<!-- A typical app page: menu, top bar, stats, a table and a live side panel. The Design studio previews layout changes on it. -->
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><div class="brand-mark">B</div><span>Typical app</span></div>
+    <a class="nav-link" aria-current="page" href="#"><svg class="icon"><use href="glyphs/icons.svg#home"/></svg>Home</a>
+    <a class="nav-link" href="#"><svg class="icon"><use href="glyphs/icons.svg#search"/></svg>Search</a>
+    <a class="nav-link" href="#"><svg class="icon"><use href="glyphs/icons.svg#download"/></svg>Downloads</a>
+    <div class="nav-section">Manage</div>
+    <a class="nav-link" href="#"><svg class="icon"><use href="glyphs/icons.svg#users"/></svg>People</a>
+    <a class="nav-link" href="#"><svg class="icon"><use href="glyphs/icons.svg#activity"/></svg>Activity</a>
+    <a class="nav-link" href="#" data-nav="settings"><svg class="icon"><use href="glyphs/icons.svg#settings"/></svg>Settings</a>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <strong>Home</strong>
+      <div class="spacer"></div>
+      <button class="btn btn-ghost btn-sm">Refresh</button>
+      <div data-ds-switcher></div>
+      <button class="btn btn-ghost btn-icon" aria-label="Switch theme" onclick="dsTheme.toggle()"><svg class="icon"><use href="glyphs/icons.svg#moon"/></svg></button>
+    </header>
+    <div class="workspace">
+      <main class="content">
+        <div class="page-header"><div><h1>Home</h1><p>What's going on, and <a href="#">what needs you</a>.</p></div>
+          <button class="btn btn-primary"><svg class="icon"><use href="glyphs/icons.svg#plus"/></svg>New request</button></div>
+        <div class="stack">
+          <div class="banner warn"><svg class="icon"><use href="glyphs/icons.svg#alert"/></svg><div>Tower has less than 100 GB free. Downloads are paused.</div></div>
+          <div class="grid-stats">
+            <div class="stat"><div class="stat-label">Films</div><div class="stat-value">1,204</div><div class="stat-sub">12 this month</div></div>
+            <div class="stat"><div class="stat-label">Space used</div><div class="stat-value">2.14 TB</div><div class="stat-sub">of 6 TB</div></div>
+            <div class="stat"><div class="stat-label">Waiting</div><div class="stat-value">3</div><div class="stat-sub">Oldest is 2 days</div></div>
+          </div>
+          <div class="table-wrap"><table class="table">
+            <thead><tr><th>Name</th><th>Status</th><th class="right">Size</th></tr></thead>
+            <tbody>
+              <tr><td>Example request one</td><td><span class="badge info">Downloading</span></td><td class="right num">4.2 GB</td></tr>
+              <tr><td>Example request two</td><td><span class="badge ok">Done</span></td><td class="right num">812 MB</td></tr>
+              <tr><td>Example request three</td><td><span class="badge bad">Failed</span></td><td class="right num">-</td></tr>
+              <tr><td>Example request four</td><td><span class="badge warn">Waiting</span></td><td class="right num">1.1 GB</td></tr>
+              <tr><td>Example request five</td><td><span class="badge accent">New</span></td><td class="right num">640 MB</td></tr>
+            </tbody></table></div>
+          <div class="card stack">
+            <div class="card-title">Quick settings</div>
+            <div class="grid">
+              <div class="field"><label>Quality</label><select class="select input"><option>1080p</option></select><span class="hint">New requests only.</span></div>
+              <div class="field"><label>Requested by</label><input class="input" value="Warren"></div>
+            </div>
+          </div>
+        </div>
+      </main>
+      <aside class="side-panel" aria-label="Downloads">
+        <div class="side-panel-head"><h2><svg class="icon"><use href="glyphs/icons.svg#download"/></svg>Downloads</h2></div>
+        <div><div class="side-group-title">Now <span>2</span></div><div class="stack">
+          <div class="card tight"><div class="row"><strong>Example one</strong><span class="badge info">62%</span></div><div class="progress" style="margin-top:var(--s2)"><span style="width:62%"></span></div></div>
+          <div class="card tight"><div class="row"><strong>Example two</strong><span class="badge info">18%</span></div><div class="progress" style="margin-top:var(--s2)"><span style="width:18%"></span></div></div>
+        </div></div>
+      </aside>
+    </div>
+    <nav class="bottom-nav">
+      <a aria-current="page" href="#"><svg class="icon"><use href="glyphs/icons.svg#home"/></svg>Home</a>
+      <a href="#"><svg class="icon"><use href="glyphs/icons.svg#search"/></svg>Search</a>
+      <a href="#"><svg class="icon"><use href="glyphs/icons.svg#download"/></svg>Downloads</a>
+      <a href="#" data-nav="settings"><svg class="icon"><use href="glyphs/icons.svg#settings"/></svg>Settings</a>
+    </nav>
+  </div>
+</div>
+</body>
+</html>

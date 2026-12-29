@@ -105,7 +105,8 @@
   // Moves the common controls (app switcher, Settings) to the same place in every app.
   // Safe to run again (the studio preview does): everything is put back first.
   var LAYOUT = { switcher: ['top-right', 'top-left', 'sidebar', 'off'], settings: ['menu', 'sidebar-bottom'],
-    'settings-mobile': ['bottom-bar', 'top-right'], 'theme-toggle': ['show', 'hide'], 'nav-labels': ['show', 'hide'] };
+    'settings-mobile': ['bottom-bar', 'top-right'], 'theme-toggle': ['show', 'hide'], 'nav-labels': ['show', 'hide'],
+    nav: ['sidebar', 'rail', 'tabs'], width: ['full', 'centred'], panel: ['right', 'left', 'below'] };
   var appsData = null;
   function layoutValue(k) {
     var v = getComputedStyle(root).getPropertyValue('--ds-' + k).trim().replace(/["']/g, '');
@@ -136,9 +137,24 @@
       top.insertBefore(sp, title ? title.nextSibling : null);
     }
   }
-  function applyLayout() {
+  function readLayout() {
     var cfg = {};
-    Object.keys(LAYOUT).forEach(function (k) { cfg[k] = layoutValue(k); root.setAttribute('data-layout-' + k, cfg[k]); });
+    Object.keys(LAYOUT).forEach(function (k) { cfg[k] = layoutValue(k); });
+    if (cfg.nav === 'tabs' && cfg.switcher === 'sidebar') cfg.switcher = 'top-right';   // no bottom of the sidebar to sit in
+    Object.keys(cfg).forEach(function (k) { root.setAttribute('data-layout-' + k, cfg[k]); });
+    return cfg;
+  }
+  // Rail: the words are hidden, so each link's name becomes its tooltip (put back if the layout changes)
+  function railTips(side, on) {
+    if (!side) return;
+    side.querySelectorAll('.nav-link').forEach(function (a) {
+      if (on && !a.title) { a.title = a.textContent.replace(/\s+/g, ' ').trim(); a.setAttribute('data-ds-tip', ''); }
+      else if (!on && a.hasAttribute('data-ds-tip')) { a.removeAttribute('title'); a.removeAttribute('data-ds-tip'); }
+    });
+  }
+  function applyLayout() {
+    var cfg = readLayout();
+    railTips(document.querySelector('.sidebar'), cfg.nav === 'rail');
     document.querySelectorAll('[data-ds-moved]').forEach(function (el) {
       var h = el.__dsHome; el.removeAttribute('data-ds-moved');
       if (h && h.p) h.p.insertBefore(el, h.n && h.n.parentNode === h.p ? h.n : null);
@@ -172,6 +188,43 @@
     }
   }
   window.dsLayout = applyLayout;
+
+  /* ---------- Design studio drafts: try unpublished changes in this app, in this tab only ----------
+     The studio opens the app with #ds-draft=<base64url JSON {v: {name: value}, l: {name: value}}>; v = everything, l = light mode.
+     Only design tokens with plain values are accepted. Kept for the tab until "Stop" or the tab closes. */
+  function readDraft() {
+    var m = /[#&]ds-draft=([\w-]+)/.exec(location.hash), raw = null;
+    try {
+      if (m) {
+        raw = atob(m[1].replace(/-/g, '+').replace(/_/g, '/'));
+        history.replaceState(history.state, '', location.pathname + location.search);
+        sessionStorage.setItem('ds-draft', raw);
+      } else raw = sessionStorage.getItem('ds-draft');
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+  function draftVars(o) {
+    return Object.keys(o || {}).filter(function (k) {
+      return /^[a-z][a-z0-9-]{0,30}$/.test(k) && /^[#\w\s.,%()\/"*-]{1,200}$/.test(o[k]) && !/url|expression|\/\*/i.test(o[k]);
+    }).map(function (k) { return '--' + k + ':' + o[k]; }).join(';');
+  }
+  var draft = readDraft();
+  if (draft) {
+    var ds = document.createElement('style'); ds.id = 'ds-draft';
+    var light = draftVars(draft.l);
+    ds.textContent = ':root:root:root:root{' + draftVars(draft.v) + '}' +
+      (light ? ':root:root:root:root[data-theme="light"]{' + light + '}@media (prefers-color-scheme: light){:root:root:root:root:not([data-theme="dark"]){' + light + '}}' : '');
+    (document.head || root).appendChild(ds);
+  }
+  function draftBar() {
+    if (!draft || document.querySelector('.ds-draft-bar')) return;
+    var b = document.createElement('div'); b.className = 'ds-draft-bar'; b.setAttribute('role', 'status');
+    b.innerHTML = '<span>Trying a design draft, only in this tab</span><button class="btn btn-sm" type="button">Stop</button>';
+    b.lastChild.addEventListener('click', function () { try { sessionStorage.removeItem('ds-draft'); } catch (e) {} location.reload(); });
+    document.body.appendChild(b);
+  }
+  // Set the layout before the page is drawn, so an icon rail doesn't flash up as a full sidebar first
+  try { readLayout(); } catch (e) {}
 
   /* ---------- App version (ds/APP_VERSION from ds-sync): foot of the sidebar, foot of the page on phones ---------- */
   var verData = null, verAsked = false;
@@ -210,7 +263,7 @@
     fetch(BASE + '/apps.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(go)
       .catch(function () { hosts.forEach(function (h) { h.hidden = true; }); });
   }
-  function boot() { try { applyLayout(); } catch (e) {} initSwitchers(); try { initVersion(); } catch (e) {} }
+  function boot() { try { applyLayout(); draftBar(); } catch (e) {} initSwitchers(); try { initVersion(); } catch (e) {} }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
   // Apps that draw the top bar themselves (React, Vue) call this after mounting it.

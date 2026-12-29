@@ -12,7 +12,7 @@ body {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
-a { color: var(--accent); text-decoration: none; }
+a { color: var(--accent-text); text-decoration: none; }
 a:hover { text-decoration: underline; }
 h1, h2, h3, h4 { margin: 0; line-height: 1.25; font-weight: 600; letter-spacing: -0.01em; }
 h1 { font-size: var(--fs-2xl); } h2 { font-size: var(--fs-xl); } h3 { font-size: var(--fs-lg); }
@@ -35,13 +35,13 @@ code, .mono { font-family: var(--mono); font-size: 0.9em; }
   background: var(--accent); color: var(--accent-fg); font-weight: 700; font-size: 14px;
 }
 .nav-link {
-  display: flex; align-items: center; gap: var(--s3); padding: 9px var(--s3);
+  display: flex; align-items: center; gap: var(--s3); padding: calc(9px * var(--density)) var(--s3);
   border-radius: var(--r-sm); color: var(--muted); font-size: var(--fs-sm); font-weight: 500;
   transition: background var(--ease), color var(--ease);
 }
 .nav-link:hover { background: var(--surface-2); color: var(--text); text-decoration: none; }
 .nav-link[aria-current="page"] { background: var(--accent-soft); color: var(--text); }
-.nav-link[aria-current="page"] .icon { color: var(--accent); }
+.nav-link[aria-current="page"] .icon { color: var(--accent-text); }
 .nav-section { padding: var(--s4) var(--s3) var(--s1); font-size: var(--fs-xs); color: var(--faint); text-transform: uppercase; letter-spacing: 0.06em; }
 
 .main { min-width: 0; display: flex; flex-direction: column; }
@@ -81,7 +81,7 @@ code, .mono { font-family: var(--mono); font-size: 0.9em; }
     flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px;
     padding: 6px 0; color: var(--muted); font-size: 11px; font-weight: 500;
   }
-  .bottom-nav a[aria-current="page"] { color: var(--accent); }
+  .bottom-nav a[aria-current="page"] { color: var(--accent-text); }
   .bottom-nav a:hover { text-decoration: none; }
 }
 
@@ -93,7 +93,7 @@ code, .mono { font-family: var(--mono); font-size: 0.9em; }
 .workspace { display: flex; align-items: flex-start; flex: 1; min-width: 0; }
 .workspace > .content { flex: 1; min-width: 0; }
 .side-panel {
-  flex: none; width: 360px; position: sticky; top: var(--topbar-h);
+  flex: none; width: var(--panel-w); position: sticky; top: var(--topbar-h);
   height: calc(100dvh - var(--topbar-h)); overflow-y: auto; overscroll-behavior: contain;
   border-left: 1px solid var(--border); background: var(--surface); padding: var(--s4);
   display: flex; flex-direction: column; gap: var(--s5);
@@ -167,7 +167,7 @@ code, .mono { font-family: var(--mono); font-size: 0.9em; }
 .badge.info { color: var(--info); background: color-mix(in srgb, var(--info) 12%, transparent); border-color: transparent; }
 .badge.warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 12%, transparent); border-color: transparent; }
 .badge.bad  { color: var(--bad);  background: color-mix(in srgb, var(--bad) 12%, transparent);  border-color: transparent; }
-.badge.accent { color: var(--accent); background: var(--accent-soft); border-color: transparent; }
+.badge.accent { color: var(--accent-text); background: var(--accent-soft); border-color: transparent; }
 
 /* ---------- Forms ---------- */
 .field { display: flex; flex-direction: column; gap: 6px; }
@@ -185,6 +185,7 @@ code, .mono { font-family: var(--mono); font-size: 0.9em; }
 .search .icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--faint); pointer-events: none; }
 .search .input { padding-left: 36px; }
 /* type-to-find list (a .search box with .combo): see js/ds-api.js for the behaviour */
+.combo { position: relative; }
 .combo-list {
   position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 20; max-height: 264px; overflow-y: auto; overscroll-behavior: contain;
   padding: var(--s1); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--r); box-shadow: var(--shadow);
@@ -216,8 +217,8 @@ code, .mono { font-family: var(--mono); font-size: 0.9em; }
 /* ---------- Table ---------- */
 .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface); }
 .table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
-.table th { text-align: left; font-weight: 500; color: var(--muted); padding: 10px var(--s4); border-bottom: 1px solid var(--border); white-space: nowrap; }
-.table td { padding: 12px var(--s4); border-bottom: 1px solid var(--border); }
+.table th { text-align: left; font-weight: 500; color: var(--muted); padding: calc(10px * var(--density)) var(--s4); border-bottom: 1px solid var(--border); white-space: nowrap; }
+.table td { padding: calc(12px * var(--density)) var(--s4); border-bottom: 1px solid var(--border); }
 .table tr:last-child td { border-bottom: 0; }
 .table tbody tr:hover td { background: var(--surface-2); }
 .table .right { text-align: right; }
@@ -317,12 +318,12 @@ code, .mono { font-family: var(--mono); font-size: 0.9em; }
 :root[data-mode="wall"] {
   --fs-xs: 0.875rem; --fs-sm: 1rem; --fs-md: 1.125rem; --fs-lg: 1.375rem; --fs-xl: 1.875rem; --fs-2xl: 2.5rem;
   --s4: 20px; --s5: 28px; --s6: 40px; --r: 14px; --r-lg: 20px;
-  --sidebar-w: 0px;
+  --sidebar-w: 0px; --density: 1;
 }
 :root[data-mode="tv"] {
   --fs-xs: 1.125rem; --fs-sm: 1.25rem; --fs-md: 1.5rem; --fs-lg: 1.875rem; --fs-xl: 2.5rem; --fs-2xl: 3.5rem;
   --s3: 16px; --s4: 24px; --s5: 36px; --s6: 48px; --s7: 64px; --r: 16px; --r-lg: 24px;
-  --sidebar-w: 0px; --topbar-h: 80px;
+  --sidebar-w: 0px; --topbar-h: 80px; --density: 1;
 }
 :root[data-mode] .app { grid-template-columns: 1fr; }
 :root[data-mode] .sidebar, :root[data-mode] .bottom-nav { display: none; }
@@ -361,7 +362,8 @@ code, .mono { font-family: var(--mono); font-size: 0.9em; }
 /* ---------- Shared layout options (Design studio; ds.js sets data-layout-* on <html>) ---------- */
 .sidebar-foot { margin-top: auto; display: flex; flex-direction: column; gap: var(--s1); padding-top: var(--s3); border-top: 1px solid var(--border); }
 .sidebar-foot .switcher { align-self: flex-start; }
-.sidebar .switcher-panel { left: 0; right: auto; top: auto; bottom: calc(100% + 8px); }
+/* fixed, because the sidebar scrolls and would cut it off */
+.sidebar .switcher-panel { position: fixed; left: calc(var(--sidebar-w) + 8px); right: auto; top: auto; bottom: var(--s4); }
 @media (min-width: 761px) { [data-layout-switcher="sidebar"] .topbar [data-ds-switcher] { display: none; } }
 [data-layout-switcher="off"] [data-ds-switcher] { display: none !important; }
 [data-layout-theme-toggle="hide"] [onclick*="dsTheme"],
@@ -373,6 +375,42 @@ code, .mono { font-family: var(--mono); font-size: 0.9em; }
   [data-layout-settings-mobile="top-right"] .bottom-nav .ds-settings-link { display: none; }
   [data-layout-nav-labels="hide"] .bottom-nav a { font-size: 0; gap: 0; padding: 10px 0; }
 }
+/* Content width: centred stops pages at 1280px. Wall and TV mode always fill the screen. */
+:root[data-layout-width="centred"]:not([data-mode]) .content { max-width: 1280px; margin-inline: auto; }
+@media (min-width: 761px) {
+  /* Icon rail: the sidebar without its words. ds.js puts each name in a tooltip. */
+  :root[data-layout-nav="rail"]:not([data-mode]) .app { grid-template-columns: 64px minmax(0, 1fr); }
+  [data-layout-nav="rail"] .sidebar { padding-inline: var(--s2); }
+  [data-layout-nav="rail"] .sidebar .brand { justify-content: center; padding-inline: 0; font-size: 0; }
+  [data-layout-nav="rail"] .sidebar .brand > :not(img, svg, .brand-mark) { display: none; }
+  [data-layout-nav="rail"] .sidebar .nav-link { position: relative; justify-content: center; gap: 0; padding-inline: 0; min-height: 40px; font-size: 0; }
+  [data-layout-nav="rail"] .sidebar .nav-link > :not(svg, img, .icon, .badge, [class*="count"]) { font-size: 0; flex: none; width: 0; overflow: hidden; }
+  [data-layout-nav="rail"] .sidebar .nav-link > .badge, [data-layout-nav="rail"] .sidebar .nav-link > [class*="count"] { position: absolute; top: 0; right: 0; margin: 0; transform: scale(0.85); }
+  [data-layout-nav="rail"] .sidebar .nav-link:not(:has(svg, img)) { display: none; }
+  [data-layout-nav="rail"] .sidebar .nav-section { height: 1px; padding: 0; margin: var(--s2) var(--s2); background: var(--border); font-size: 0; overflow: hidden; }
+  [data-layout-nav="rail"] .sidebar .ds-version { display: none; }
+  [data-layout-nav="rail"] .sidebar .switcher-panel { left: 72px; }
+  [data-layout-nav="rail"] .sidebar-foot .switcher { align-self: center; }
+  /* Tabs: the same menu as one row above the top bar. It scrolls away with the page; the top bar stays. */
+  :root[data-layout-nav="tabs"]:not([data-mode]) .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  [data-layout-nav="tabs"] .sidebar { position: static; height: auto; flex-direction: row; align-items: center; padding: var(--s1) var(--s5); border-right: 0; border-bottom: 1px solid var(--border); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+  [data-layout-nav="tabs"] .sidebar > * { flex: none; }
+  [data-layout-nav="tabs"] .sidebar .brand { padding: var(--s1) var(--s4) var(--s1) 0; }
+  [data-layout-nav="tabs"] .sidebar .nav-section { width: 1px; height: 20px; padding: 0; margin: 0 var(--s2); background: var(--border); font-size: 0; overflow: hidden; }
+  [data-layout-nav="tabs"] .sidebar-foot { margin: 0 0 0 auto; padding: 0; border-top: 0; flex-direction: row; align-items: center; }
+  [data-layout-nav="tabs"] .sidebar .ds-version { display: none; }
+}
+/* The live side panel, on screens wide enough to show it */
+@media (min-width: 1200px) {
+  [data-layout-panel="left"] .workspace > .side-panel { order: -1; border-left: 0; border-right: 1px solid var(--border); }
+  [data-layout-panel="below"] .workspace { flex-direction: column; align-items: stretch; }
+  [data-layout-panel="below"] .workspace > .content { flex: none; }
+  [data-layout-panel="below"] .workspace > .side-panel { position: static; width: auto; height: auto; border-left: 0; border-top: 1px solid var(--border); }
+}
+/* Trying out a draft from the Design studio in this app (ds.js) */
+.ds-draft-bar { position: fixed; left: 50%; bottom: calc(var(--s4) + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: var(--s3);
+  padding: var(--s2) var(--s2) var(--s2) var(--s4); border-radius: var(--r-pill); background: var(--surface-3); border: 1px solid var(--accent-line); box-shadow: var(--shadow); font-size: var(--fs-sm); white-space: nowrap; }
+@media (max-width: 760px) { .ds-draft-bar { bottom: calc(84px + env(safe-area-inset-bottom)); } }
 
 /* ---------- API settings section (js/ds-api.js) ---------- */
 .ds-api .card-title { display: flex; align-items: center; gap: var(--s2); }

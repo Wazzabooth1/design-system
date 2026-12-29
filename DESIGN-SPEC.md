@@ -10,7 +10,7 @@ The shared look and feel for Warren's self-hosted apps. Every new app follows th
 2. **Dark first, light equal.** Dark is the default. Light follows the device unless the user picks one, and every screen is checked in both.
 3. **One way to do each thing.** One button per role, one badge per status, one empty state. No page-specific one-offs.
 4. **Phone width is a real target.** Everything works at 375px with no sideways scroll. The sidebar becomes a bottom nav under 760px.
-5. **Use the whole screen.** `.content` fills the width beside the sidebar on any monitor — no centred or left-parked column. Lists, grids and side panels stretch; only add `.content-narrow` for text-heavy pages like settings forms.
+5. **Use the whole screen.** `.content` fills the width beside the sidebar on any monitor — no left-parked column. Lists, grids and side panels stretch; only add `.content-narrow` for text-heavy pages like settings forms. (The Design studio can centre pages at 1280px for every app or for one. That's its switch to flip, never an app's own CSS.)
 6. **Calm motion.** 150ms fades. Nothing bounces. Live data updates in place.
 7. **Plain words.** UK English, sentence case, say what happened ("Tower has less than 100 GB free"), not "Error 507".
 
@@ -30,8 +30,9 @@ The shared look and feel for Warren's self-hosted apps. Every new app follows th
 | `brand/<app>/` | Each app's home screen icons and web app manifest (made by `tools/make-icons.py`). |
 | `templates/` | `starter.html` (a new app's first page, everything wired up) and `CLAUDE.md` (drop into a new app's repo). |
 | `preview.html` | Every component on one page, with category, theme and mode switches. |
+| `preview-app.html` | A made-up but complete app page (menu, table, side panel). The Design studio previews layouts on it. |
 | `tools/ds-sync.sh` | Installs into an app, syncs it, and runs nightly. |
-| `tools/ds-lint.py` | Checks an app's UI against this spec (hard-coded colours, sizes and radii, status colours used as decoration, looping animation, undefined classes, emoji, shell), and its server code for direct calls to other apps (`api-bypass`, see API.md). `ds-lint <static dir>`, or `ds-lint --all` on the Proxmox host. Exceptions need `/* ds-lint: allow - reason */` on the line. |
+| `tools/ds-lint.py` | Checks an app's UI against this spec (hard-coded colours, sizes and radii, status colours used as decoration, looping animation, undefined classes, emoji, shell, accent-coloured words). It reads the static folder plus `../templates` and a React app's `../src` (`.jsx`/`.tsx`, inline styles included), and its server code for direct calls to other apps (`api-bypass`, see API.md). `ds-lint <static dir>`, or `ds-lint --all` on the Proxmox host. Exceptions need `/* ds-lint: allow - reason */` on the line. |
 | `tools/ds-fix.py` | The mechanical half: swaps hard-coded sizes, radii, fonts, shadows and exact-match colours for tokens and prints every change. Judgement calls are left for a person. `--legacy <glob>` for pages old browsers show (no color-mix; keeps a plain fallback first). |
 | `js/ds-api.js` | The shared **API** section for every app's Settings (keys other apps use, apps this one talks to). |
 | `server/` | `ds_api.py` (Python) and `ds-api.cjs` (Node): app-to-app API keys. See [API.md](API.md). |
@@ -44,11 +45,13 @@ Set once per app on `<html data-category="…">`. The accent, buttons, focus rin
 | Value | Accent | Apps |
 |---|---|---|
 | `media` | `#F5B82E` amber | Media finder, BookHound, TubeYard, Encore-style apps |
-| `network` | `#3B82F6` blue | Switchboard, WarrDash |
-| `home` | `#22C55E` green | Home Assistant panels, iPad frame |
+| `network` | `#3B82F6` blue | Switchboard, Offsite, Proxmox manager |
+| `home` | `#22C55E` green | WarrDash, Home Assistant panels, iPad frame |
 | `monitoring` | `#A855F7` purple | servermonitor |
 | `dev` | `#EC4899` pink | n8n and automation tools |
 | `tools` | `#14B8A6` teal | Wine Tracker, shopping list, links |
+
+Two accent tokens, two jobs. `--accent` is for fills, borders and rings, with `--accent-fg` for the words on top. `--accent-text` is for accent-coloured **words, links and small icons**: the same colour in dark mode, darkened in light mode, because amber or teal on white can't be read. `color: var(--accent)` is always wrong (`ds-lint` says so).
 
 The app icon and name tell apps apart within a category. The colours match the links page.
 
@@ -89,7 +92,7 @@ All of them are direct children of `.topbar`, never inside a wrapper. `ds.js` en
 
 ### Side panel (live activity)
 
-Anything that keeps updating while you use the rest of the app (a downloads queue, what's playing on the wall panel, a running job) lives in the **side panel**, not in the page: right-hand side, 360px, sticky under the top bar with its own scroll. Media finder's Downloads panel is the reference.
+Anything that keeps updating while you use the rest of the app (a downloads queue, what's playing on the wall panel, a running job) lives in the **side panel**, not in the page: right-hand side, 360px wide (`--panel-w`), sticky under the top bar with its own scroll. The Design studio can move it left or below the page. Media finder's Downloads panel is the reference.
 
 ```html
 <div class="main">
@@ -138,8 +141,16 @@ Where the common controls sit is decided once, for every app, in the **Design st
 - `--ds-settings`: Settings in the menu, or pinned to the bottom of the sidebar.
 - `--ds-settings-mobile`: Settings in the phone bottom bar, or a gear at the top right.
 - `--ds-theme-toggle`, `--ds-nav-labels`: show or hide.
+- `--ds-nav`: the menu as a sidebar, an icon rail (icons only, names on hover) or tabs along the top. Desktop only; phones keep the bottom bar.
+- `--ds-width`: pages fill the screen, or stop at 1280px in the middle.
+- `--ds-panel` and `--panel-w`: side panel right, left or below the page, and how wide it is.
+- `--density`: 0.75 compact, 1 normal, 1.25 roomy. It scales `--s1` to `--s7`, so anything spaced with those tokens follows. Wall and TV mode ignore it.
 
 For this to work an app only has to follow the shell in section 5: the switcher `<div data-ds-switcher>` in `.topbar`, and the Settings link marked with `href` containing `settings` or `data-nav="settings"`. Don't restyle or move these yourself.
+
+**One app on its own.** Any studio setting can be overridden for a single app. The studio writes them to the "Per-app overrides" part of `tokens.css` as `:root[data-app="<app id>"] { … }`, which is why `data-app` on `<html>` has to match `apps.json`. Never write that part by hand, and never copy an override into the app's own CSS.
+
+**Trying a draft on a real app.** The studio's "Try it on" button opens an app with `#ds-draft=…` on the address. The app's copy of `js/try.html` hands it to `ds.js`, which applies it in that browser tab only and shows a bar with a Stop button. Nothing is saved or published.
 
 ### App version
 

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """ds-lint: check an app's UI against the Booth Homelab design system (DESIGN-SPEC.md).
 
-Run it before shipping any UI change. It reads the app's own HTML, CSS and JS (never the synced ds/ folder)
+Run it before shipping any UI change. It reads the app's own HTML, CSS and JS (never the synced ds/ folder), plus the pages
+that live next to the static dir: server templates (../templates) and React source (../src, style={{...}} included),
 and reports anything that would stop the Design studio's settings reaching the page, or that the spec rules out.
 
   ds-lint <static dir>            one app (the folder ds-sync installs into, e.g. /opt/proxbridge/static)
@@ -28,6 +29,7 @@ Warnings (look at it):
   spacing     raw pixel padding/margin/gap instead of var(--s*)
   shadow      box-shadow not var(--shadow) (inset rings made from tokens are fine)
   important   !important outside utility overrides
+  accent-text var(--accent) used as a text colour: use var(--accent-text), which stays readable in light mode
 """
 from __future__ import annotations
 
@@ -45,7 +47,7 @@ STATUS_SEL = re.compile(r"badge|banner|progress|toast|\b(ok|info|warn|bad|err|er
                         r"success|alert|problem|offline|online|down|up|stale|missed|status|state|health|now|is-done|count|needs)\b", re.I)
 NAMED = r"\b(white|black|red|green|blue|orange|yellow|purple|grey|gray|pink)\b"
 EMOJI = re.compile("[\U0001F300-\U0001FAFF☀-⛿✀-➿\U0001F000-\U0001F2FF]️?")
-TEXTY = re.compile(r"\.(html?|css|js|mjs)$")
+TEXTY = re.compile(r"\.(html?|css|js|mjs|jsx|tsx)$")
 
 def css_blocks(text: str, path: str):
     """Yield (css, start_line) for a .css file, or each <style> block and style="" attribute in HTML/JS."""
@@ -138,6 +140,42 @@ class _Topbar(HTMLParser):
             self.done = self.done or not self.depth
 
 
+def extra_dirs(root: Path) -> list[Path]:
+    """UI that lives beside the static dir: server-side templates, and React source (built into the static files)."""
+    out = [root.parent / "templates"] if (root.parent / "templates").is_dir() else []
+    src = root.parent / "src"
+    if src.is_dir() and any(src.rglob("*.[jt]sx")):
+        out.append(src)
+    return out
+
+
+JSX = re.compile(r"""\b(fontSize|borderRadius|fontFamily|color|background|backgroundColor|border|borderColor|borderTop|borderBottom|borderLeft|borderRight|fill|stroke|boxShadow)"""
+                 r"""\s*[:=]\s*\{?\s*(?:(['"`])((?:(?!\2).)*)\2|(\d+(?:\.\d+)?)\b)""")
+
+
+def lint_jsx(text: str):
+    """React inline styles: yields (line, rule, message, snippet). Sizes in em are fine: they follow the text around them."""
+    lines = text.splitlines()
+    for m in JSX.finditer(text):
+        prop, val = m.group(1), m.group(3) if m.group(3) is not None else m.group(4)
+        line = text.count("\n", 0, m.start()) + 1
+        if "ds-lint: allow" in " ".join(lines[max(0, line - 2):line]):
+            continue
+        number = m.group(4) is not None
+        rest = re.sub(r"\$\{(?:[^{}]|\{[^{}]*\})*\}", "VAR", re.sub(r"var\([^()]*(\([^()]*\))?[^()]*\)", "VAR", val))
+        if prop == "fontSize":
+            if (number and val != "0") or re.search(r"\d(px|rem|pt)\b", rest):
+                yield line, "font-size", "font size not from var(--fs-*)", m.group(0)
+        elif prop == "borderRadius":
+            if (number and val != "0") or re.search(r"[1-9]\d*(px|rem)\b", rest):
+                yield line, "radius", "radius not from var(--r-sm|--r|--r-lg|--r-pill)", m.group(0)
+        elif prop == "fontFamily":
+            if "var(--" not in val and val != "inherit":
+                yield line, "font", "use var(--font) or var(--mono)", m.group(0)
+        elif not number and re.search(r"#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(|" + NAMED, rest):
+            yield line, "colour", f"hard-coded colour in {prop}: use a token", m.group(0)
+
+
 def lint_topbar(text: str) -> list[tuple[int, str]]:
     """Spec 5: title, .spacer, the app's own buttons, switcher, light/dark; all direct children of .topbar."""
     t = _Topbar()
@@ -159,8 +197,8 @@ def lint_topbar(text: str) -> list[tuple[int, str]]:
 
 def lint_app(root: Path, only: list[Path] | None = None) -> list[dict]:
     root = root.resolve()
-    files = only or sorted(p for p in root.rglob("*") if p.is_file() and TEXTY.search(p.name)
-                           and "ds" not in p.relative_to(root).parts[:1] and not re.search(r"\.(bak|orig|old)", p.name)
+    files = only or sorted(p for base in [root, *extra_dirs(root)] for p in base.rglob("*") if p.is_file() and TEXTY.search(p.name)
+                           and "ds" not in p.relative_to(base).parts[:1] and not re.search(r"\.(bak|orig|old)", p.name)
                            and "node_modules" not in p.parts and not p.name.endswith(".min.js"))
     ds_css = ""
     for p in (root / "ds" / "css").glob("*.css") if (root / "ds" / "css").is_dir() else []:
@@ -173,7 +211,7 @@ def lint_app(root: Path, only: list[Path] | None = None) -> list[dict]:
     out: list[dict] = []
 
     def add(p, line, rule, level, msg, snip=""):
-        out.append({"file": str(p.relative_to(root)) if p.is_relative_to(root) else str(p), "line": line, "rule": rule,
+        out.append({"file": str(p.relative_to(root)) if p.is_relative_to(root) else str(p.relative_to(root.parent)) if p.is_relative_to(root.parent) else str(p), "line": line, "rule": rule,
                     "level": level, "msg": msg, "snip": snip.strip()[:110]})
 
     for p, text in texts.items():
@@ -186,6 +224,9 @@ def lint_app(root: Path, only: list[Path] | None = None) -> list[dict]:
                 add(p, 1, "shell", "error", "top bar has no app switcher (<div data-ds-switcher>)")
             for line, msg in lint_topbar(text):
                 add(p, line, "shell", "error", msg)
+        if p.suffix in (".jsx", ".tsx"):
+            for line, rule, msg, snip in lint_jsx(text):
+                add(p, line, rule, "error", msg, snip)
         for css, base in css_blocks(text, str(p)):
             for sel, body, off, rawbody in rules(css):
                 line = base + css.count("\n", 0, off)
@@ -224,6 +265,8 @@ def lint_app(root: Path, only: list[Path] | None = None) -> list[dict]:
                         add(p, line, "spacing", "warn", "raw pixel spacing: use var(--s1..s7)", f"{sel} {{ {decl.strip()} }}")
                     if prop == "box-shadow" and v.strip() not in ("VAR", "none") and not re.fullmatch(r"(inset\s+)?(\d+(px)?\s+){2,3}VAR", v.strip()):
                         add(p, line, "shadow", "warn", "use var(--shadow) or none", f"{sel} {{ {decl.strip()} }}")
+                    if prop == "color" and re.fullmatch(r"var\(--accent\)", val.replace("!important", "").strip()):
+                        add(p, line, "accent-text", "warn", "accent as text is hard to read in light mode: use var(--accent-text)", f"{sel} {{ {decl.strip()} }}")
                     if "!important" in val and not re.search(r"\[hidden\]|narrow-only|sr-only", sel):
                         add(p, line, "important", "warn", "!important", f"{sel} {{ {decl.strip()} }}")
         if p.suffix != ".css":
@@ -233,8 +276,13 @@ def lint_app(root: Path, only: list[Path] | None = None) -> list[dict]:
                     seen.add(c)
                     add(p, line, "undefined", "error", f"class .{c} isn't defined by the design system or the app")
             body = re.sub(r"<(script|style)[^>]*>.*?</\1>", "", text, flags=re.S) if is_html else text
+            body_lines, last = body.splitlines(), 0
             for m in EMOJI.finditer(body):
-                if p.suffix == ".js" and not re.search(r"[`'\"].*" + re.escape(m.group(0)), body[max(0, m.start() - 200):m.end()]):
+                ln = body.count("\n", 0, m.start()) + 1
+                if ln == last or "ds-lint: allow" in " ".join(body_lines[max(0, ln - 2):ln]):    # one per line is enough
+                    continue
+                last = ln
+                if p.suffix in (".js", ".jsx", ".tsx") and not re.search(r"[`'\"].*" + re.escape(m.group(0)), body[max(0, m.start() - 200):m.end()]):
                     continue
                 add(p, text.count("\n", 0, m.start()) + 1, "emoji", "error", "emoji in the UI: use a glyph from the sprite",
                     body[max(0, m.start() - 30):m.end() + 30].replace("\n", " "))
@@ -331,11 +379,17 @@ def all_apps() -> list[tuple[str, str, Path]]:
             app, dest = re.search(r"^APP=(.*)$", blk, re.M), re.search(r"^DEST=(.*)$", blk, re.M)
             if not (app and dest):
                 continue
-            d = tmp / f"{ct}-{app.group(1)}"
+            d = tmp / f"{ct}-{app.group(1)}" / "static"      # its own parent, so templates/ and src/ can sit beside it
             d.mkdir(parents=True, exist_ok=True)
             tar = subprocess.run(["pct", "exec", ct, "--", "tar", "-C", dest.group(1).strip(), "--exclude=node_modules",
                                   "-cf", "-", "."], capture_output=True, timeout=120).stdout
             subprocess.run(["tar", "-C", str(d), "-xf", "-"], input=tar)
+            # pages kept beside the static dir: server templates, React source
+            sib = subprocess.run(["pct", "exec", ct, "--", "sh", "-c", 'cd "$(dirname "$1")" && find templates src -type f \\( -name "*.html" -o -name "*.css" '
+                                  '-o -name "*.js" -o -name "*.jsx" -o -name "*.tsx" \\) 2>/dev/null | tar -cf - -T -', "sh", dest.group(1).strip().strip("'\"")],
+                                 capture_output=True, timeout=120).stdout
+            if sib:
+                subprocess.run(["tar", "-C", str(d.parent), "-xf", "-"], input=sib)
             # the server code next to it, for api-bypass
             sh = ("d=$1; for i in 1 2 3 4 5; do case $d in /|/opt|/srv|/root|/home) break;; esac; "
                   "f=$(find $d -maxdepth 2 \\( -name ds_api.py -o -name ds-api.cjs \\) -not -path '*/node_modules/*' | head -1); "
@@ -345,8 +399,8 @@ def all_apps() -> list[tuple[str, str, Path]]:
             code = subprocess.run(["pct", "exec", ct, "--", "sh", "-c", sh, "sh", dest.group(1).strip().strip("'\"")],
                                   capture_output=True, timeout=120).stdout
             if code:
-                (tmp / f"{ct}-{app.group(1)}-code").mkdir(exist_ok=True)
-                subprocess.run(["tar", "-C", str(tmp / f"{ct}-{app.group(1)}-code"), "-xf", "-"], input=code)
+                (d.parent / "static-code").mkdir(exist_ok=True)
+                subprocess.run(["tar", "-C", str(d.parent / "static-code"), "-xf", "-"], input=code)
             res.append((ct, app.group(1).strip(), d))
     return res
 

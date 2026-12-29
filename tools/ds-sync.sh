@@ -14,7 +14,7 @@
 # <static dir>/ds/. Never edit files under ds/ in an app: change the design-system repo instead.
 # The nightly job runs at 19:43 and logs to /var/log/ds-sync.log. Switchboard's Design page reads --status.
 # If the app lives in a git repo, the ?v= cache-bust stamp is committed (and pushed if it can) automatically;
-# pages with uncommitted edits are stamped but left for you to commit. --all also updates this script itself.
+# pages with uncommitted edits are stamped but left for you to commit. A ds/ folder kept in git is committed too. --all also updates this script itself.
 # App version: every sync writes ds/APP_VERSION (version from VERSION/CHANGELOG.md if kept, else build = commit count; commit, date) from the app's own git repo,
 # and adds git hooks so it's rewritten after every commit, pull or checkout. ds.js shows it at the bottom of the
 # sidebar (bottom of the page on phones). The stamp is kept out of git via .git/info/exclude.
@@ -126,6 +126,17 @@ sync_one() {  # dest category app
         commit -q -m "Design system: sync to $v (asset stamp, API library)" -- "${changed[@]}" &&
         { timeout 60 git -C "$repo" push -q 2>/dev/null && echo "  committed + pushed version stamp in $repo" ||
           echo "  committed version stamp in $repo (push failed, will go with the next push)"; }
+    fi
+  fi
+  # If the app keeps its ds/ copy in git, commit that too, so a sync never leaves the repo looking half-edited.
+  # ds/ is never edited by hand, and "-- paths" keeps anything else that's staged or in progress out of the commit.
+  if [ -n "$repo" ] && [ -n "$(git -C "$repo" ls-files -- "$dest/ds" | head -1)" ]; then
+    git -C "$repo" add -A -- "$dest/ds" 2>/dev/null || git -C "$repo" add -u -- "$dest/ds" 2>/dev/null || true
+    if ! git -C "$repo" diff --cached --quiet -- "$dest/ds"; then
+      git -C "$repo" -c user.name="${DS_GIT_NAME:-ds-sync}" -c user.email="${DS_GIT_EMAIL:-ds-sync@localhost}" \
+        commit -q -m "Design system: files for $v" -- "$dest/ds" &&
+        { timeout 60 git -C "$repo" push -q 2>/dev/null && echo "  committed + pushed the design system files in $repo" ||
+          echo "  committed the design system files in $repo (not pushed, will go with the next push)"; }
     fi
   fi
   stamp_one "$dest" || echo "  couldn't write the app version stamp for $dest"
