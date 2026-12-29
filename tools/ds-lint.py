@@ -195,6 +195,14 @@ def lint_topbar(text: str) -> list[tuple[int, str]]:
     return out
 
 
+def clean_markup(text: str) -> str:
+    """HTML without its comments and Jinja tags ({% if x %}, {{ y }}), which aren't markup. Line numbers stay the same."""
+    blank = lambda m: "\n" * m.group(0).count("\n")  # noqa: E731
+    text = re.sub(r"<!--(?!.*?ds-lint).*?-->", blank, text, flags=re.S)
+    text = re.sub(r"\{%.*?%\}|\{#.*?#\}", lambda m: " " + blank(m), text, flags=re.S)
+    return re.sub(r"\{\{[^{}]*\}\}", lambda m: "${x}" + blank(m), text)
+
+
 def lint_app(root: Path, only: list[Path] | None = None) -> list[dict]:
     root = root.resolve()
     files = only or sorted(p for base in [root, *extra_dirs(root)] for p in base.rglob("*") if p.is_file() and TEXTY.search(p.name)
@@ -203,7 +211,7 @@ def lint_app(root: Path, only: list[Path] | None = None) -> list[dict]:
     ds_css = ""
     for p in (root / "ds" / "css").glob("*.css") if (root / "ds" / "css").is_dir() else []:
         ds_css += p.read_text(errors="replace")
-    texts = {p: p.read_text(errors="replace") for p in files}
+    texts = {p: clean_markup(p.read_text(errors="replace")) if p.suffix in (".html", ".htm") else p.read_text(errors="replace") for p in files}
     app_css = "".join(t for p, t in texts.items() if p.suffix == ".css")
     app_css += "".join("".join(b for b, _ in css_blocks(t, str(p))) for p, t in texts.items() if p.suffix != ".css")
     known = defined_classes(ds_css) | defined_classes(app_css)
