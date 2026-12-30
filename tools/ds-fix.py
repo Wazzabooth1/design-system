@@ -22,7 +22,7 @@ from pathlib import Path
 
 TOK = {  # dark theme values from tokens.css (nearest-match source)
     "bg": "#14161a", "surface": "#1e2127", "surface-2": "#262a31", "surface-3": "#2f343c", "border": "#2b2f37",
-    "border-strong": "#3a3f49", "text": "#e6e6e6", "muted": "#9aa0a8", "faint": "#6b717b",
+    "border-strong": "#3a3f49", "text": "#e6e6e6", "muted": "#9aa0a8", "faint": "#8b919b",
     "ok": "#4ade80", "info": "#60a5fa", "warn": "#fb923c", "bad": "#f87171",
 }
 CAT = {"media": "#f5b82e", "network": "#3b82f6", "home": "#22c55e", "monitoring": "#a855f7", "dev": "#ec4899", "tools": "#14b8a6"}
