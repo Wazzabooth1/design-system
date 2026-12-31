@@ -90,6 +90,8 @@ Every app's top bar reads the same, left to right: page title, `.spacer`, the ap
 
 All of them are direct children of `.topbar`, never inside a wrapper. `ds.js` enforces this: it lifts a wrapped switcher out, adds a missing spacer or light/dark button, and `components.css` fixes the order. `ds-lint` still reports it, so fix the page too. A React app leaves the light/dark button out and lets `ds.js` add it.
 
+Opened from an iPhone's home screen, the page runs under the status bar. `components.css` allows for it: inside `<body>`, `--topbar-h` already includes that strip. Anything stuck below the bar uses `var(--topbar-h)` and never adds `env(safe-area-inset-top)` on top; an app's own full-screen layer uses `var(--safe-top)`. Never give `.topbar` a `padding` shorthand in an app's CSS.
+
 ### Side panel (live activity)
 
 Anything that keeps updating while you use the rest of the app (a downloads queue, what's playing on the wall panel, a running job) lives in the **side panel**, not in the page: right-hand side, 360px wide (`--panel-w`), sticky under the top bar with its own scroll. The Design studio can move it left or below the page. Media finder's Downloads panel is the reference.

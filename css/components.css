@@ -23,11 +23,16 @@ code, .mono { font-family: var(--mono); font-size: 0.9em; }
 ::selection { background: var(--accent-soft); }
 
 /* ---------- App shell: sidebar on desktop, bottom nav on phones ---------- */
+/* Opened from the home screen, an app runs underneath the iPhone's status bar, where taps never arrive. Inside <body>,
+   --topbar-h is the studio's bar height plus that strip, so the bar and everything measured from it stay clear of it.
+   (Two steps, because a variable can't be worked out from itself.) The strip is 0 in a normal browser tab. */
+:root { --topbar-bar: var(--topbar-h); --safe-top: env(safe-area-inset-top, 0px); }
+body { --topbar-h: calc(var(--topbar-bar) + var(--safe-top)); }
 .app { display: grid; grid-template-columns: var(--sidebar-w) 1fr; min-height: 100dvh; }
 .sidebar {
   position: sticky; top: 0; height: 100dvh; overflow-y: auto;
   background: var(--surface); border-right: 1px solid var(--border);
-  padding: var(--s4) var(--s3); display: flex; flex-direction: column; gap: var(--s1);
+  padding: calc(var(--s4) + var(--safe-top)) var(--s3) var(--s4); display: flex; flex-direction: column; gap: var(--s1);
 }
 .brand { display: flex; align-items: center; gap: var(--s3); padding: var(--s2) var(--s2) var(--s4); font-weight: 600; }
 .brand-mark {
@@ -47,7 +52,7 @@ code, .mono { font-family: var(--mono); font-size: 0.9em; }
 .main { min-width: 0; display: flex; flex-direction: column; }
 .topbar {
   position: sticky; top: 0; z-index: 5; height: var(--topbar-h);
-  display: flex; align-items: center; gap: var(--s3); padding: 0 var(--s5);
+  display: flex; align-items: center; gap: var(--s3); padding: var(--safe-top) var(--s5) 0;
   background: color-mix(in srgb, var(--bg) 85%, transparent);
   backdrop-filter: blur(10px); border-bottom: 1px solid var(--border);
 }
@@ -70,7 +75,7 @@ code, .mono { font-family: var(--mono); font-size: 0.9em; }
 @media (max-width: 760px) {
   .app { grid-template-columns: 1fr; }
   .sidebar { display: none; }
-  .topbar { padding: 0 var(--s4); }
+  .topbar { padding: var(--safe-top) var(--s4) 0; }
   .content { padding: var(--s4); padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
   .bottom-nav {
     display: flex; position: fixed; inset: auto 0 0 0; z-index: 10;
@@ -309,7 +314,7 @@ code, .mono { font-family: var(--mono); font-size: 0.9em; }
   background: color-mix(in srgb, var(--c) 16%, transparent); color: var(--c);
 }
 @media (max-width: 760px) {
-  .switcher-panel { position: fixed; left: var(--s4); right: var(--s4); top: calc(var(--topbar-h) + env(safe-area-inset-top, 0px) + 8px); width: auto; }
+  .switcher-panel { position: fixed; left: var(--s4); right: var(--s4); top: calc(var(--topbar-h) + 8px); width: auto; }
 }
 
 /* ---------- Wall and TV mode ----------
