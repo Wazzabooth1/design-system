@@ -275,6 +275,13 @@
       "url": "http://192.168.1.122:5678"
     },
     {
+      "id": "tollgate",
+      "name": "Tollgate",
+      "category": "dev",
+      "icon": "key",
+      "url": "https://tollgate.marctew.co.uk"
+    },
+    {
       "id": "warrdash",
       "name": "WarrDash",
       "category": "home",
