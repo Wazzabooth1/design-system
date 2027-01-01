@@ -391,7 +391,8 @@
       "name": "Roadbook",
       "category": "tools",
       "icon": "route",
-      "url": "http://192.168.1.102:8460",
+      "url": "https://roadbook.wbooth.co.uk",
+      "lan": "192.168.1.102",
       "api": "http://192.168.1.102:8460"
     },
     {
