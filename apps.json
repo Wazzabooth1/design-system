@@ -217,6 +217,14 @@
       "url": "https://auth.wbooth.co.uk"
     },
     {
+      "id": "vaultwarden",
+      "name": "Vaultwarden",
+      "category": "network",
+      "icon": "key",
+      "url": "https://vault.wbooth.co.uk",
+      "lan": "192.168.1.150"
+    },
+    {
       "id": "passbolt",
       "name": "Passbolt",
       "category": "network",
