@@ -316,6 +316,14 @@
       "api": "http://192.168.1.120:8480"
     },
     {
+      "id": "mailroom",
+      "name": "Mailroom",
+      "category": "tools",
+      "icon": "mail",
+      "url": "http://192.168.1.151:8530",
+      "api": "http://192.168.1.151:8530"
+    },
+    {
       "id": "helpdesk",
       "name": "Helpdesk",
       "category": "tools",
