@@ -22,7 +22,7 @@ The shared look and feel for Warren's self-hosted apps. Every new app follows th
 | `css/components.css` | Base styles, the app shell, every component, the app switcher, wall/TV mode and control tiles. |
 | `css/tablet-components.css` | The components again, in plain CSS for old browsers. Edit this one; `tablet.css` is built from it. |
 | `tools/make-tablet.py` | Builds `ds/css/tablet-tokens.css` and `ds/css/tablet.css` in each app on every sync (see section 9). |
-| `js/ds.js` | Theme (`dsTheme`), mode (`dsMode`), toasts (`dsToast`), icons (`dsIcon`), the app switcher. No dependencies. |
+| `js/ds.js` | Theme (`dsTheme`), mode (`dsMode`), toasts (`dsToast`), Copy buttons (`dsCopy`), icons (`dsIcon`), the app switcher. No dependencies. |
 | `js/chart-palette.js` | `dsChart()`: chart colours read live from the tokens, for any charting library. |
 | `glyphs/icons.svg` | All glyphs as one sprite. |
 | `fonts/` | Inter (variable weight). Apps never load Google Fonts. |
@@ -165,6 +165,7 @@ An app reads like a business product: neutral, precise and the same in every app
 - **Hint:** one sentence, two at most, ending in a full stop. Say what the setting does or what follows from it, not how it feels.
 - **Contractions** only in negatives ("can't", "isn't"). Not "it'll", "you've" or "who's".
 - **Buttons** start with a verb and name the thing when there could be doubt: "Save key", "Send test alert", "Sign out".
+- **Copy buttons** call `dsCopy(text, 'Link copied')`, never `navigator.clipboard`: browsers only offer that on https, and most apps are opened at an `http://` address at home. One press copies. Never ask anyone to press Ctrl+C.
 - **Toasts** say what happened, no full stop when it's one phrase: "Saved", "Key removed", "Test alert sent".
 - **Empty states** name what's missing, then what fills it: "No requests yet" / "Titles requested from Search appear here."
 - **Errors** say what failed, then what to do: "Couldn't load the layout. Try again." Never "Oops", "Something went wrong" or "That didn't work".

@@ -21,6 +21,7 @@ Errors (must fix):
   motion      looping animation (spec: calm motion, 150ms fades, nothing bounces)
   undefined   class used in markup that neither the design system nor the app defines
   emoji       emoji in the UI (use glyphs from the sprite)
+  copy        a hand-written Copy button: use dsCopy(), which also works on http:// addresses
   shell       <html> missing data-category / data-app, or no app switcher in the top bar, or the top bar isn't title,
               spacer, the app's buttons, switcher, light/dark (spec 5)
   settings    the API section isn't inside a data-ds-settings page (spec 6a: one Settings layout for every app)
@@ -287,6 +288,11 @@ def lint_app(root: Path, only: list[Path] | None = None) -> list[dict]:
                 if c not in known and c not in seen:
                     seen.add(c)
                     add(p, line, "undefined", "error", f"class .{c} isn't defined by the design system or the app")
+            if p.suffix != ".css":
+                for m in re.finditer(r"clipboard\s*(?:\?\.|\.)\s*writeText|execCommand\(\s*['\"]copy", text):
+                    add(p, text.count("\n", 0, m.start()) + 1, "copy", "error",
+                        "use dsCopy(text, 'Copied'): navigator.clipboard doesn't exist on http:// addresses",
+                        text[max(0, m.start() - 30):m.end() + 30].replace("\n", " "))
             body = re.sub(r"<(script|style)[^>]*>.*?</\1>", "", text, flags=re.S) if is_html else text
             body_lines, last = body.splitlines(), 0
             for m in EMOJI.finditer(body):

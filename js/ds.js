@@ -8,6 +8,8 @@
    Theme:    dsTheme.get() / .set('light'|'dark') / .toggle() / .reset()   (follows the device by default)
    Mode:     dsMode.get() / .set('tv'|'wall'|null)   also ?mode=tv or ?mode=wall in the URL (remembered)
    Toasts:   dsToast('Saved', 'ok' | 'info' | 'warn' | 'bad')
+   Copy:     dsCopy(text, 'Link copied')  copies and shows the toast. Use it for every Copy button: navigator.clipboard doesn't
+             exist on http:// addresses, which is most apps at home. Resolves true or false; pass false for no toast.
    Icons:    dsIcon('search', 'lg')  -> <svg> string
    Switcher: <div data-ds-switcher></div> in the top bar; mark this app with <html data-app="bookhound">.
    Top bar:  every app ends the same way: the app's own buttons, then the app switcher, then light/dark, hard right.
@@ -69,6 +71,34 @@
     t.lastChild.textContent = msg;
     box.appendChild(t);
     setTimeout(function () { t.style.transition = 'opacity 150ms'; t.style.opacity = '0'; setTimeout(function () { t.remove(); }, 160); }, ms || 3500);
+  };
+
+  /* ---------- Copy ---------- */
+  function copyOldWay(text) {   // works on http:// too
+    var was = document.activeElement, sel = window.getSelection(), kept = sel && sel.rangeCount ? sel.getRangeAt(0) : null;
+    var open = document.querySelectorAll('dialog[open]');   // everything outside an open dialog can't be selected
+    var host = (was && was.closest && was.closest('dialog[open]')) || open[open.length - 1] || document.body;
+    var t = document.createElement('textarea'), ok = false;
+    t.value = text;
+    t.setAttribute('readonly', ''); t.setAttribute('aria-hidden', 'true');
+    t.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;padding:0;border:0;opacity:0;font-size:16px';
+    host.appendChild(t);
+    t.focus({ preventScroll: true }); t.select(); t.setSelectionRange(0, text.length);
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    t.remove();
+    if (kept) { sel.removeAllRanges(); sel.addRange(kept); }
+    if (was && was.focus) was.focus({ preventScroll: true });
+    return ok;
+  }
+  window.dsCopy = function (text, msg) {
+    text = String(text == null ? '' : text);
+    var modern = window.isSecureContext && navigator.clipboard && navigator.clipboard.writeText;
+    var done = modern ? navigator.clipboard.writeText(text).then(function () { return true; }, function () { return copyOldWay(text); })
+      : Promise.resolve(copyOldWay(text));
+    return done.then(function (ok) {
+      if (msg !== false) dsToast(ok ? msg || 'Copied' : "Couldn't copy. Select the text and copy it yourself.", ok ? 'ok' : 'bad');
+      return ok;
+    });
   };
 
   /* ---------- App switcher ---------- */

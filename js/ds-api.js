@@ -197,8 +197,7 @@
         '<button class="btn btn-sm" data-act="copy">Copy</button><button class="btn btn-ghost btn-sm" data-act="cancel">Done</button></div>' +
         '<div class="muted">Paste it into ' + esc(kname) + ': Settings, API, Connect an app.</div></div></div>';
       slot.querySelector('[data-act=copy]').onclick = function () {
-        (navigator.clipboard ? navigator.clipboard.writeText(tok) : Promise.reject()).then(function () { toast('Key copied', 'ok'); },
-          function () { var r = document.createRange(); r.selectNode(slot.querySelector('code')); getSelection().removeAllRanges(); getSelection().addRange(r); toast('Press Ctrl+C to copy', 'info'); });
+        dsCopy(tok, 'Key copied');
       };
     }
     function newConnForm(slot) {
