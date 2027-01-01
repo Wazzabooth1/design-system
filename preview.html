@@ -9,6 +9,7 @@
 <script>window.DS_BASE = '.';</script>
 <script src="js/ds.js"></script>
 <script src="js/chart-palette.js"></script>
+<script src="js/drawings.js"></script>
 <style>
   .swatch { display:flex; flex-direction:column; gap:6px; }
   .swatch i { display:block; height:56px; border-radius:var(--r); border:1px solid var(--border); }
@@ -140,6 +141,10 @@
         <div class="card empty"><svg class="icon"><use href="glyphs/icons.svg#search"/></svg><h3>Nothing found</h3><p>Try a different spelling, or search YouTube instead.</p><button class="btn btn-primary" onclick="dsToast('Added to your requests','ok')">Show a toast</button></div>
       </div>
 
+      <h2 class="section-h">Drawings</h2>
+      <p class="muted" style="margin:-4px 0 var(--s3)">Only for showing a live reading, with the status in a badge beside it.</p>
+      <div class="row" id="drawings" style="gap:var(--s5);align-items:flex-start;flex-wrap:wrap"></div>
+
       <h2 class="section-h">Control tiles</h2>
       <p class="muted" style="margin:-4px 0 var(--s3)">For wall panels and the TV. Tap to toggle. Try the expand button in the top bar for wall and TV mode.</p>
       <div class="tile-grid" id="tiles">
@@ -189,6 +194,12 @@
     var t = e.target.closest('.tile'); if (!t) return;
     var on = t.getAttribute('aria-pressed') !== 'true'; t.setAttribute('aria-pressed', on);
     var st = t.querySelector('.tile-state'); if (/Off|On/.test(st.textContent)) st.textContent = on ? 'On' : 'Off';
+  });
+  [['drive', { value: 32, text: '32°', level: 'ok' }, 'ok', 'OK'], ['drive', { value: 46, text: '46°', level: 'warn' }, 'warn', 'Warm'], ['drive', { value: 53, text: '53°', level: 'bad' }, 'bad', 'Hot'],
+    ['drive', { icon: 'moon', state: 'asleep' }, 'info', 'Asleep'], ['drive', { state: 'empty' }, '', 'Empty'], ['ring', { value: 67, max: 90, text: '67°', level: 'ok' }, 'ok', 'OK'], ['ring', { value: 40, min: 0, max: 100, text: '40%' }, '', 'Accent'], ['ring', {}, '', 'No reading']].forEach(function (d) {
+    var box = document.createElement('div'), b = document.createElement('span'), o = d[1]; box.style.cssText = 'width:130px;display:grid;justify-items:center;gap:var(--s2)';
+    if (d[0] === 'drive') { o.min = 15; o.max = 55; } o.label = 'Example ' + d[0] + ', ' + d[3];
+    b.className = 'badge ' + d[2]; b.textContent = d[3]; box.append(dsDrawing(d[0], o), b); document.getElementById('drawings').appendChild(box);
   });
   var modes = [null, 'wall', 'tv'];
   document.getElementById('mode').addEventListener('click', function () {

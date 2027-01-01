@@ -24,6 +24,7 @@ The shared look and feel for Warren's self-hosted apps. Every new app follows th
 | `tools/make-tablet.py` | Builds `ds/css/tablet-tokens.css` and `ds/css/tablet.css` in each app on every sync (see section 9). |
 | `js/ds.js` | Theme (`dsTheme`), mode (`dsMode`), toasts (`dsToast`), Copy buttons (`dsCopy`), icons (`dsIcon`), the app switcher. No dependencies. |
 | `js/chart-palette.js` | `dsChart()`: chart colours read live from the tokens, for any charting library. |
+| `js/drawings.js` | `dsDrawing()`: drawings that show a live reading, such as a hard drive with its temperature (section 7a). |
 | `glyphs/icons.svg` | All glyphs as one sprite. |
 | `fonts/` | Inter (variable weight). Apps never load Google Fonts. |
 | `apps.json` | Every homelab app: name, URL, category, glyph. Feeds the app switcher, the links page and the icon generator. |
@@ -219,6 +220,18 @@ Lines every app shares, word for word:
 
 Stroke icons on a 24px grid, `currentColor`. Sizes: `.icon.sm` 14px, default 18px, `.icon.lg` 22px. Add new glyphs to the sprite in this repo, never inline in an app.
 
+## 7a. Drawings
+
+`dsDrawing(kind, {...})` in `js/drawings.js` draws a real thing with its live reading on it. There are two: `ring` (a gauge) and `drive` (a hard drive whose platter is the gauge). Options are listed at the top of the file, and `preview.html` shows every state. Drive fans is the reference.
+
+- **A drawing has to show a live reading.** If it would look the same with the data taken away, use a glyph or nothing.
+- **Only for the page's main subject**, such as drives on a drives page. Never as decoration, in empty states or beside headings.
+- The reading is in the drawing as text, and its status is in a badge next to it. The ring's colour never says it alone.
+- Names, serial numbers and sizes go under the drawing as normal text, never squeezed onto it.
+- Drawings don't move (principle 6). The reading updates in place.
+- Need another one (a fan, a server)? Add it to `js/drawings.js` when a page needs it, built from the same parts and tokens, and show it in `preview.html`.
+- Not available to old tablets (section 9). Show the number in a stat tile there.
+
 ## 8. App switcher
 
 Put `<div data-ds-switcher></div>` in the top bar and `data-app="<app id>"` on `<html>`. It reads `apps.json` (synced into `ds/`) and shows every app grouped by category, with the current one highlighted. When an app is built, add it to `apps.json` and run `python3 tools/make-icons.py <app id>`. The links page (http://192.168.1.138, LXC 138) is built from the same file, so the app shows up there too after the nightly sync (or run `ds-sync --all` on LXC 138 to see it straight away). Remove an app from `apps.json` when it's retired.
@@ -304,6 +317,7 @@ This applies to **any** UI change, including adding one thing to an existing pag
 - [ ] Only tokens, no hard-coded colours, spacing or fonts
 - [ ] One primary button per view
 - [ ] Status shown with badges, not coloured text
+- [ ] Any drawing shows a live reading and has a `label` (section 7a)
 - [ ] Live activity (queues, now playing) is in the side panel, with a `.narrow-only` fallback under 1200px
 - [ ] Empty, loading and error states all exist
 - [ ] Words are UK English, sentence case, and say what happened

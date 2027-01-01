@@ -234,6 +234,27 @@ body { --topbar-h: calc(var(--topbar-bar) + var(--safe-top)); }
 .progress > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width 300ms ease; }
 .progress.ok > span { background: var(--ok); } .progress.warn > span { background: var(--warn); } .progress.bad > span { background: var(--bad); }
 
+/* ---------- Drawings that show a live reading (js/drawings.js) ---------- */
+.ds-drawing { --level: var(--accent); width: 100%; max-width: 210px; }
+.ds-drawing.ok { --level: var(--ok); } .ds-drawing.warn { --level: var(--warn); } .ds-drawing.bad { --level: var(--bad); }
+.ds-drawing > svg { display: block; width: 100%; height: auto; }
+.ds-drawing.is-asleep > svg { opacity: .55; }
+.ds-drawing.is-empty > svg { opacity: .3; }
+.ds-drawing-track, .ds-drawing-level { fill: none; stroke: var(--border); stroke-width: 7; stroke-linecap: round; }
+.ds-drawing-level { stroke: var(--level); }
+.ds-drawing-text { fill: var(--text); font-family: var(--font); font-weight: 600; font-variant-numeric: tabular-nums; text-anchor: middle; }
+.ds-drawing-icon { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; color: var(--muted); }
+.ds-drawing-hi { stop-color: var(--border-strong); }
+.ds-drawing-lo { stop-color: var(--surface-3); }
+.ds-drawing-edge { stroke: var(--border-strong); stroke-width: 1.5; }
+.ds-drawing-well { fill: var(--surface-2); stroke: var(--border); stroke-width: 1.5; }
+.ds-drawing-groove { fill: none; stroke: var(--surface-2); opacity: .5; }
+.ds-drawing-hub { fill: var(--surface); stroke: var(--border-strong); stroke-width: 2; }
+.ds-drawing-arm { fill: var(--surface-3); stroke: var(--muted); stroke-width: 1.5; stroke-linejoin: round; }
+.ds-drawing-part { fill: var(--surface-3); stroke: var(--border-strong); stroke-width: 1.5; }
+.ds-drawing-line { fill: none; stroke: var(--border-strong); stroke-width: 1.5; stroke-linecap: round; }
+@media (forced-colors: active) { .ds-drawing-level { stroke: Highlight; } .ds-drawing-text { fill: CanvasText; } }
+
 /* ---------- Banner ---------- */
 .banner { display: flex; gap: var(--s3); align-items: flex-start; padding: var(--s3) var(--s4); border-radius: var(--r); border: 1px solid; font-size: var(--fs-sm); }
 .banner .icon { flex: none; margin-top: 1px; }
